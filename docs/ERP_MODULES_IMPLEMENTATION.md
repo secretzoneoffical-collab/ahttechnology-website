@@ -15,7 +15,7 @@ The ERP modules are implemented in the AHT admin portal and use the existing aut
 
 ### Sales
 - Multi-line sales quotations with validity dates and per-item tax calculation.
-- Multi-line sales invoices.
+- Multi-line sales invoices for both stock goods and non-stock services. Service lines do not create stock movements or goods-cost entries.
 - Invoice posting is atomic: validates stock, creates stock-out movements, calculates tax, records cost of goods sold and creates a balanced journal entry.
 - Prevents sales posting when available stock is insufficient.
 
@@ -26,7 +26,7 @@ The ERP modules are implemented in the AHT admin portal and use the existing aut
 - Purchase bill posting is atomic: creates stock-in movements, updates product cost, calculates input VAT and creates a balanced journal entry.
 
 ### Inventory
-- Product master with barcode, category, unit, cost/sale prices, taxability and reorder level.
+- Product and service master with barcode, category, unit, cost/sale prices, taxability and reorder level. Service records are excluded from warehouse balances.
 - Multiple warehouses.
 - Stock balances are calculated from the stock movement ledger, not edited directly.
 - Warehouse transfers create paired source-out and destination-in movements and preserve total stock.
@@ -92,7 +92,7 @@ A rollback-only database smoke test exercised:
 
 The smoke test used a transaction that was rolled back, so it did not leave test customers, suppliers, products, invoices, payments or transfers in the live database. Sequence values may have gaps because generated sequences are intentionally never reused.
 
-The latest Vercel preview build completed successfully after the cash/transfer UI additions, including TypeScript checks and production compilation.
+The latest Vercel preview build completed successfully after the cash/transfer UI additions, including TypeScript checks and production compilation. Service-item support was added afterward and requires the next preview build to validate.
 
 ## Remaining work before calling this a full ERP
 

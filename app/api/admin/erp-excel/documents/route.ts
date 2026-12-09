@@ -10,7 +10,7 @@ const specs:Record<string,any>={
 };
 const safe=(v:any):Cell=>typeof v==="string"&&/^[=+@-]/.test(v)?"'"+v:v??"";
 const importHeaders:Record<string,string[]> = {
- "sales-quotes":["مرجع الاستيراد — مطلوب","بريد العميل — مطلوب","كود الصنف — مطلوب","الكمية — مطلوب","سعر الوحدة — اختياري","تاريخ العرض — YYYY-MM-DD","صالح حتى — YYYY-MM-DD","ملاحظات — اختياري"],
+ "sales-quotes":["مرجع الاستيراد — مطلوب","كود العميل من CRM — مطلوب","كود الصنف — مطلوب","الكمية — مطلوب","سعر الوحدة — اختياري","تاريخ العرض — YYYY-MM-DD","صالح حتى — YYYY-MM-DD","ملاحظات — اختياري"],
  "purchase-orders":["مرجع الاستيراد — مطلوب","كود المورد — مطلوب","كود المخزن — مطلوب","كود الصنف — مطلوب","الكمية — مطلوب","تكلفة الوحدة — اختياري","تاريخ الأمر — YYYY-MM-DD","تاريخ التوريد المتوقع — YYYY-MM-DD","ملاحظات — اختياري"]
 };
 const safeRef=(v:string)=>/^[A-Za-z0-9.-]{1,80}$/.test(v);
@@ -50,13 +50,13 @@ async function prepareDraftImport(auth:any,type:string,file:File) {
  for(let i=0;i<productCodes.length;i+=200){const {data,error}=await auth.supabase.from("erp_products").select("id,product_code,product_type,is_active,sale_price,cost_price").in("product_code",productCodes.slice(i,i+200));if(error)throw new Error("تعذر التحقق من الأصناف.");for(const p of data??[])productMap.set(p.product_code,p);}
  let partyMap=new Map<string,any>(),warehouseMap=new Map<string,any>();
  if(type==="sales-quotes"){
-  const {data,error}=await auth.supabase.from("customers").select("id,email").in("email",partyValues.map((x:string)=>x.toLowerCase()));if(error)throw new Error("تعذر التحقق من العملاء.");for(const p of data??[]){const key=String(p.email).toLowerCase();partyMap.set(key,[...(partyMap.get(key)??[]),p]);}
+  const {data,error}=await auth.supabase.from("customers").select("id,customer_code").in("customer_code",partyValues);if(error)throw new Error("تعذر التحقق من العملاء.");for(const p of data??[])partyMap.set(p.customer_code,[...(partyMap.get(p.customer_code)??[]),p]);
  } else {
   const {data,error}=await auth.supabase.from("erp_suppliers").select("id,supplier_code").eq("is_active",true).in("supplier_code",partyValues);if(error)throw new Error("تعذر التحقق من الموردين.");for(const p of data??[])partyMap.set(p.supplier_code,p);
   const warehouseCodes=[...new Set([...groups.values()].map(g=>g.warehouse))];const {data:warehouses,error:warehouseError}=await auth.supabase.from("erp_warehouses").select("id,warehouse_code").in("warehouse_code",warehouseCodes).eq("is_active",true);if(warehouseError)throw new Error("تعذر التحقق من المخازن.");for(const w of warehouses??[])warehouseMap.set(w.warehouse_code,w);
  }
  for(const group of groups.values()){
-  if(type==="sales-quotes"){const found=partyMap.get(group.party.toLowerCase())??[];if(found.length!==1)group.errors.push(found.length?"بريد العميل غير فريد.":"العميل غير موجود.");}
+  if(type==="sales-quotes"){const found=partyMap.get(group.party)??[];if(found.length!==1)group.errors.push(found.length?"بريد العميل غير فريد.":"العميل غير موجود.");}
   else {if(!partyMap.has(group.party))group.errors.push("المورد غير موجود أو كوده غير صحيح.");if(!warehouseMap.has(group.warehouse))group.errors.push("المخزن غير موجود أو غير نشط.");}
   const marker=`[AHT-EXCEL:${type.toUpperCase()}:${group.ref}]`;
   const table=type==="sales-quotes"?"erp_sales_quotes":"erp_purchase_orders";
@@ -106,7 +106,7 @@ export async function POST(request:Request){
    const marker=`[AHT-EXCEL:${type.toUpperCase()}:${group.ref}]`,notes=[marker,group.notes].filter(Boolean).join("\n");
    const items=group.items.map((i:any)=>type==="sales-quotes"?{product_id:i.productId,quantity:i.quantity,...(i.price===null?{}:{unit_price:i.price})}:{product_id:i.productId,quantity:i.quantity,...(i.price===null?{}:{unit_cost:i.price})});
    const args:any=type==="sales-quotes"?{p_quote_date:group.date||null,p_valid_until:group.due||null,p_notes:notes,p_items:items}:{p_order_date:group.date||null,p_expected_date:group.due||null,p_notes:notes,p_items:items};
-   if(type==="sales-quotes"){const customerList=await auth.supabase.from("customers").select("id").eq("email",group.party.toLowerCase()).maybeSingle();if(customerList.error||!customerList.data){failures.push({ref:group.ref,error:"تعذر استرجاع العميل أثناء التأكيد."});continue;}args.p_customer_id=customerList.data.id;}
+   if(type==="sales-quotes"){const customerList=await auth.supabase.from("customers").select("id").eq("customer_code",group.party).maybeSingle();if(customerList.error||!customerList.data){failures.push({ref:group.ref,error:"تعذر استرجاع العميل أثناء التأكيد."});continue;}args.p_customer_id=customerList.data.id;}
    else {const supplier=await auth.supabase.from("erp_suppliers").select("id").eq("supplier_code",group.party).maybeSingle();const warehouse=await auth.supabase.from("erp_warehouses").select("id").eq("warehouse_code",group.warehouse).maybeSingle();if(supplier.error||warehouse.error||!supplier.data||!warehouse.data){failures.push({ref:group.ref,error:"تعذر استرجاع المورد أو المخزن أثناء التأكيد."});continue;}args.p_supplier_id=supplier.data.id;args.p_warehouse_id=warehouse.data.id;}
    const {error}=await auth.supabase.rpc(type==="sales-quotes"?"erp_create_sales_quote":"erp_create_purchase_order",args);
    if(error)failures.push({ref:group.ref,error:error.message});else imported++;

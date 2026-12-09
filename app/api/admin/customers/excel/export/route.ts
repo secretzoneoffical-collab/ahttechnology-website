@@ -14,8 +14,8 @@ export async function GET() {
     if (error) return NextResponse.json({ error: "تعذر تصدير سجل العملاء." }, { status: 500 });
     all.push(...(data ?? [])); if (!data || data.length < size) break;
   }
-  const headers = ["نوع العميل","اسم العميل","اسم الشركة","البريد الإلكتروني","الهاتف","الهاتف البديل","الرقم الضريبي","العنوان","ملاحظات","الحالة","المصدر","تاريخ الإضافة"];
-  const rows = all.map((c: any) => [c.customer_type,c.full_name,c.company_name,c.email,c.phone,c.alternate_phone,c.tax_number,c.address,c.notes,c.status,c.source,c.created_at].map(v => typeof v === "string" && /^[=+@-]/.test(v) ? "'" + v : v));
+  const headers = ["نوع العميل (فرد أو شركة) — مطلوب","اسم العميل — مطلوب","اسم الشركة — مطلوب للشركات فقط","البريد الإلكتروني — اختياري","الهاتف — مطلوب","الهاتف البديل — اختياري","الرقم الضريبي — اختياري","العنوان — اختياري","ملاحظات — اختياري","الحالة (تصدير فقط)","المصدر (تصدير فقط)","تاريخ الإضافة (تصدير فقط)"];
+  const rows = all.map((c: any) => [c.customer_type==="company"?"شركة":"فرد",c.full_name,c.company_name,c.email,c.phone,c.alternate_phone,c.tax_number,c.address,c.notes,c.status,c.source,c.created_at].map(v => typeof v === "string" && /^[=+@-]/.test(v) ? "'" + v : v));
   const file = createXlsx(headers, rows, "العملاء");
   return new NextResponse(file, { headers: {
     "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

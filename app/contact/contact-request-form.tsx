@@ -61,7 +61,9 @@ export default function ContactRequestForm() {
       }
       const { error: insertError } = await supabase.from("service_requests").insert({
         ...payload,
-        customer_id: customerLink.customer_id
+        customer_id: customerLink.customer_id,
+        status: "new",
+        source: "website"
       });
       if (insertError) throw insertError;
       form.reset();

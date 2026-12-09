@@ -18,7 +18,10 @@ export default async function AccountingPage({searchParams}:{searchParams:Promis
     db.from("erp_suppliers").select("id,supplier_name,supplier_code").eq("is_active",true).order("supplier_name"),
     db.from("erp_customer_balances").select("*").order("outstanding_balance",{ascending:false}),
     db.from("erp_supplier_balances").select("*").order("outstanding_balance",{ascending:false}),
-    db.from("erp_cash_transactions").select("id,transaction_code,transaction_type,transaction_date,amount,notes,customers(full_name),erp_suppliers(supplier_name)").order("created_at",{ascending:false}).limit(100),\n    db.from("erp_trial_balance").select("*").order("account_code"),\n    db.from("erp_vat_summary").select("*").maybeSingle(),\n    db.from("erp_income_statement").select("*").order("account_code")
+    db.from("erp_cash_transactions").select("id,transaction_code,transaction_type,transaction_date,amount,notes,customers(full_name),erp_suppliers(supplier_name)").order("created_at",{ascending:false}).limit(100),
+    db.from("erp_trial_balance").select("*").order("account_code"),
+    db.from("erp_vat_summary").select("*").maybeSingle(),
+    db.from("erp_income_statement").select("*").order("account_code")
   ]);
   const salesTotal=(sales??[]).reduce((s:any,x:any)=>s+Number(x.total),0);
   const purchaseTotal=(purchases??[]).reduce((s:any,x:any)=>s+Number(x.total),0);

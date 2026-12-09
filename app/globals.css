@@ -664,3 +664,28 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .financial-chart-legend { gap:9px 13px; }
   .financial-chart-legend button { font-size:9px; }
 }
+
+
+/* Manual customer creation */
+.admin-customers-heading-actions { display:flex; align-items:center; gap:10px; }
+.admin-add-customer { margin-bottom:18px; scroll-margin-top:24px; }
+.admin-add-customer-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.admin-add-customer-form label { display:grid; gap:7px; color:#a9bbcf; font-size:11px; }
+.admin-add-customer-form label span { display:inline; color:#f2a2a2; }
+.admin-add-customer-form input,.admin-add-customer-form select,.admin-add-customer-form textarea {
+ width:100%; min-width:0; padding:11px 12px; border:1px solid var(--erp-border); border-radius:8px;
+ background:rgba(5,15,27,.55); color:#e7f0fa; font:inherit; font-size:12px; outline:none;
+}
+.admin-add-customer-form input:focus,.admin-add-customer-form select:focus,.admin-add-customer-form textarea:focus {
+ border-color:#4badd0; box-shadow:0 0 0 3px rgba(75,173,208,.1);
+}
+.admin-add-customer-form select option { background:#102036; color:#e7f0fa; }
+.admin-add-customer-wide { grid-column:1/-1; }
+.admin-add-customer-actions { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+.admin-add-customer-actions span { color:#8298b1; font-size:10px; }
+@media(max-width:560px) {
+ .admin-customers-heading-actions { align-items:flex-end; flex-direction:column-reverse; }
+ .admin-add-customer-form { grid-template-columns:1fr; }
+ .admin-add-customer-wide { grid-column:auto; }
+ .admin-add-customer-actions { align-items:stretch; flex-direction:column; }
+}

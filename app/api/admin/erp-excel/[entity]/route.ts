@@ -6,6 +6,7 @@ import { entityConfig, excelSafe } from "@/lib/erp/excel-entities";
 export const runtime = "nodejs";
 type Context = { params: Promise<{ entity: string }> };
 const clean = (v: string) => String(v ?? "").trim();
+const templateHeaders = (cfg: NonNullable<ReturnType<typeof entityConfig>>) => cfg.fields.map(f => f.label + (f.required ? " — مطلوب" : " — اختياري") + (f.type === "number" ? " — رقم" : f.type === "boolean" ? " — true/false" : ""));
 const bool = (v: string) => ["true","1","yes","نعم"].includes(v.toLowerCase());
 function validate(entity: string, raw: Record<string,string>, rowNumber: number) {
   const errors: string[] = [];
@@ -45,7 +46,7 @@ export async function GET(request: Request, context: Context) {
   const {entity}=await context.params, cfg=entityConfig(entity); if(!cfg) return NextResponse.json({error:"نوع بيانات غير مدعوم."},{status:404});
   const action=new URL(request.url).searchParams.get("action")||"template";
   if(action==="template") {
-    const headers=cfg.fields.map(f=>f.label);
+    const headers=templateHeaders(cfg);
     const file=createXlsx(headers,[],cfg.sheet);
     return new NextResponse(file,{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename*=UTF-8''${cfg.filename}-Template.xlsx`,"Cache-Control":"no-store"}});
   }
@@ -68,7 +69,7 @@ export async function POST(request: Request, context: Context) {
   try {
     const form=await request.formData(), file=form.get("file"), action=String(form.get("action")||"preview");
     if(!(file instanceof File)||!file.name.toLowerCase().endsWith(".xlsx")||file.size>5*1024*1024) return NextResponse.json({error:"اختر ملف .xlsx لا يتجاوز 5 ميجابايت."},{status:400});
-    const rows=parseXlsx(new Uint8Array(await file.arrayBuffer())); const labels=cfg.fields.map(f=>f.label);
+    const rows=parseXlsx(new Uint8Array(await file.arrayBuffer())); const labels=templateHeaders(cfg);
     if(labels.some((h,i)=>clean(rows[0]?.[i]||"")!==h)) return NextResponse.json({error:"القالب لا يطابق هذا القسم. حمّل القالب الخاص بالصفحة."},{status:400});
     if(rows.length>1001) return NextResponse.json({error:"الحد الأقصى 1000 سجل في الملف."},{status:400});
     const parsed=rows.slice(1).map((cells,index)=>{

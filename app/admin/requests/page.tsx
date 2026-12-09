@@ -2,6 +2,8 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { createCustomerFromRequest } from "../customers/actions";
 import { updateServiceRequest } from "./actions";
+import { deleteServiceRequestRecord } from "../delete-actions";
+import { AdminDeleteButton } from "@/components/admin-delete-button";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +46,7 @@ export default async function AdminRequestsPage({ searchParams }: { searchParams
         ) : (
           <div className="admin-table-wrap">
             <table className="admin-table">
-              <thead><tr><th>العميل</th><th>التواصل</th><th>الخدمة</th><th>تحديث المتابعة</th><th>التاريخ</th><th>التفاصيل</th></tr></thead>
+              <thead><tr><th>العميل</th><th>التواصل</th><th>الخدمة</th><th>تحديث المتابعة</th><th>التاريخ</th><th>التفاصيل</th><th>حذف</th></tr></thead>
               <tbody>
                 {requests.map((request) => (
                   <tr key={request.id}>
@@ -66,6 +68,7 @@ export default async function AdminRequestsPage({ searchParams }: { searchParams
                     </td>
                     <td>{new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium" }).format(new Date(request.created_at))}</td>
                     <td className="admin-message-cell">{request.message}</td>
+                    <td><AdminDeleteButton action={deleteServiceRequestRecord} recordId={request.id} label="حذف الطلب" /></td>
                   </tr>
                 ))}
               </tbody>

@@ -8,13 +8,14 @@ type Context = { params: Promise<{ entity: string }> };
 const clean = (v: string) => String(v ?? "").trim();
 const templateHeaders = (cfg: NonNullable<ReturnType<typeof entityConfig>>) => cfg.fields.map(f => f.label + (f.required ? " — مطلوب" : " — اختياري") + (f.type === "number" ? " — رقم" : f.type === "boolean" ? " — true/false" : ""));
 const bool = (v: string) => ["true","1","yes","نعم"].includes(v.toLowerCase());
-function validate(entity: string, raw: Record<string,string>, rowNumber: number) {
+function validate(entity: string, raw: Record<string,string>) {
   const errors: string[] = [];
   const required = (key: string, label: string) => { if (!raw[key]) errors.push(label + " مطلوب."); };
   if (entity === "projects") {
     required("customer_email","البريد الإلكتروني للعميل"); required("project_name","اسم المشروع"); required("status","حالة المشروع");
     if(raw.customer_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.customer_email)) errors.push("البريد الإلكتروني للعميل غير صحيح.");
-    if(!["planned","active","on_hold","cancelled"].includes(raw.status)) errors.push("حالة المشروع يجب أن تكون planned أو active أو on_hold أو cancelled.");
+    if(!["planned","active","on_hold","completed","cancelled"].includes(raw.status)) errors.push("حالة المشروع غير صحيحة.");
+    if(raw.status==="completed" && Number(raw.progress_percent)!==100) errors.push("المشروع المكتمل يجب أن تكون نسبة إنجازه 100%.");
     const progress=Number(raw.progress_percent); if(raw.progress_percent===""||!Number.isInteger(progress)||progress<0||progress>100) errors.push("نسبة الإنجاز يجب أن تكون رقمًا صحيحًا من 0 إلى 100.");
     for(const key of ["start_date","due_date"]) if(raw[key] && !/^\d{4}-\d{2}-\d{2}$/.test(raw[key])) errors.push("التاريخ يجب أن يكون بصيغة YYYY-MM-DD.");
     if(raw.start_date&&raw.due_date&&raw.due_date<raw.start_date) errors.push("موعد التسليم لا يمكن أن يسبق تاريخ البداية.");
@@ -74,7 +75,7 @@ export async function POST(request: Request, context: Context) {
     if(rows.length>1001) return NextResponse.json({error:"الحد الأقصى 1000 سجل في الملف."},{status:400});
     const parsed=rows.slice(1).map((cells,index)=>{
       const raw:Record<string,string>={}; cfg.fields.forEach((f,i)=>raw[f.key]=clean(cells[i]||""));
-      const errors=validate(entity,raw,index+2);
+      const errors=validate(entity,raw);
       return {rowNumber:index+2,raw,errors};
     }).filter(x=>Object.values(x.raw).some(Boolean));
     if(!parsed.length) return NextResponse.json({error:"لا توجد بيانات للاستيراد."},{status:400});
@@ -108,7 +109,7 @@ export async function POST(request: Request, context: Context) {
     for(const item of parsed){
       const r=item.raw, row:any={};
       if(entity==="projects") {
-        row.customer_id=(item as any).customerId; row.name=r.project_name; row.description=r.description||null; row.status=r.status; row.progress_percent=Number(r.progress_percent); row.start_date=r.start_date||null; row.due_date=r.due_date||null; row.created_by=auth.user.id;
+        row.customer_id=(item as any).customerId; row.name=r.project_name; row.description=r.description||null; row.status=r.status; row.progress_percent=Number(r.progress_percent); row.start_date=r.start_date||null; row.due_date=r.due_date||null; row.created_by=auth.user.id; if(r.status==="completed") row.completed_at=new Date().toISOString();
         inserts.push(row); continue;
       }
       for(const f of cfg.fields) if(f.key!=="category_name") {

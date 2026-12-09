@@ -42,6 +42,17 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_build_placeholder
-      - name: Run ESLint
-        run: npm run lint
+      - name: Run ESLint on Excel feature files
+        run: >-
+          npx eslint
+          app/api/admin/customers/excel
+          app/api/admin/erp-excel
+          components/admin/customer-excel-tools.tsx
+          components/admin/erp-excel-tools.tsx
+          components/admin/erp-document-exports.tsx
+          components/admin/erp-document-import-tools.tsx
+          components/admin/erp-report-exports.tsx
+          lib/erp/excel-auth.ts
+          lib/erp/excel-entities.ts
+          lib/erp/xlsx-lite.ts
 

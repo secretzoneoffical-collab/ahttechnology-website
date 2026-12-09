@@ -75,7 +75,7 @@ export async function GET(request:Request){
  if(new URL(request.url).searchParams.get("action")==="template"){
   if(!importHeaders[key])return NextResponse.json({error:"استيراد هذا النوع من المستندات غير متاح."},{status:404});
   const file=createXlsx(importHeaders[key],[],key==="sales-quotes"?"قالب عروض الأسعار":"قالب أوامر الشراء");
-  return new NextResponse(file,{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename*=UTF-8''AHT-${key}-Template.xlsx`,"Cache-Control":"no-store"}});
+  return new NextResponse(toXlsxArrayBuffer(file),{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename*=UTF-8''AHT-${key}-Template.xlsx`,"Cache-Control":"no-store"}});
  }
  if(!s)return NextResponse.json({error:"نوع المستند غير مدعوم."},{status:404});
  const docs:any[]=[];for(let from=0;;from+=300){const {data,error}=await auth.supabase.from(s.table).select("*").order("created_at",{ascending:false}).range(from,from+299);if(error)return NextResponse.json({error:"تعذر تحميل المستندات للتصدير."},{status:500});docs.push(...(data??[]));if(!data||data.length<300)break;}
@@ -90,7 +90,7 @@ export async function GET(request:Request){
   for(const it of lines){rows.push([d[s.code],partyName,d.invoice_date||d.quote_date||d.bill_date||d.order_date,d.due_date||d.valid_until||d.expected_date,d.status,d.subtotal,d.tax_total,d.total,d.notes,it?.product?.product_code,it?.product?.product_name,it?.description,it?.quantity,it?.unit_price??it?.unit_cost,it?.tax_rate,it?.line_total??(Number(it?.quantity??0)*Number(it?.unit_cost??it?.unit_price??0))].map(safe));}
  }
  const file=createXlsx(headers,rows,s.sheet);
- return new NextResponse(file,{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename*=UTF-8''${s.file}.xlsx`,"Cache-Control":"no-store"}});
+ return new NextResponse(toXlsxArrayBuffer(file),{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename*=UTF-8''${s.file}.xlsx`,"Cache-Control":"no-store"}});
 }
 export async function POST(request:Request){
  const auth=await requireErpExcelAdmin();if("error" in auth)return NextResponse.json({error:auth.error},{status:auth.status});

@@ -1,6 +1,6 @@
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { ErpDocumentForm } from "@/components/erp-document-form";
-import { createErpSalesQuote, postErpSalesInvoice } from "../erp-actions";
+import { convertErpSalesQuoteToInvoice, createErpSalesQuote, postErpSalesInvoice } from "../erp-actions";
 
 export const dynamic = "force-dynamic";
 const money=(v:number)=>new Intl.NumberFormat("ar-EG",{style:"currency",currency:"EGP"}).format(v||0);
@@ -26,7 +26,7 @@ export default async function SalesPage({searchParams}:{searchParams:Promise<{cr
       {!partyOptions.length||!productOptions.length?<p className="auth-error">أضف عميلًا وصنفًا قبل إنشاء عرض السعر.</p>:<ErpDocumentForm mode="quote" parties={partyOptions} warehouses={[]} products={productOptions} action={createErpSalesQuote}/>}
     </section>
     <section className="admin-panel project-list-panel"><div className="admin-panel-heading"><h2>عروض الأسعار</h2></div>
-      {!quotes?.length?<div className="admin-empty"><strong>لا توجد عروض أسعار</strong><span>العروض الجديدة ستظهر هنا.</span></div>:<div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>رقم العرض</th><th>العميل</th><th>التاريخ</th><th>صالح حتى</th><th>الإجمالي</th><th>الحالة</th></tr></thead><tbody>{quotes.map((q:any)=><tr key={q.id}><td dir="ltr">{q.quote_code}</td><td>{q.customers?.company_name||q.customers?.full_name||"—"}</td><td>{q.quote_date}</td><td>{q.valid_until||"—"}</td><td>{money(q.total)}</td><td>{q.status}</td></tr>)}</tbody></table></div>}
+      {!quotes?.length?<div className="admin-empty"><strong>لا توجد عروض أسعار</strong><span>العروض الجديدة ستظهر هنا.</span></div>:<div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>رقم العرض</th><th>العميل</th><th>التاريخ</th><th>صالح حتى</th><th>الإجمالي</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>{quotes.map((q:any)=><tr key={q.id}><td dir="ltr">{q.quote_code}</td><td>{q.customers?.company_name||q.customers?.full_name||"—"}</td><td>{q.quote_date}</td><td>{q.valid_until||"—"}</td><td>{money(q.total)}</td><td>{q.status}</td><td>{!["converted","rejected","expired"].includes(q.status)&&warehouseOptions.length>0?<form action={convertErpSalesQuoteToInvoice} className="erp-inline-action"><input type="hidden" name="quote_id" value={q.id}/><select name="warehouse_id" required defaultValue=""><option value="" disabled>اختر مخزن الصرف</option>{warehouseOptions.map((w:any)=><option key={w.id} value={w.id}>{w.label}</option>)}</select><button className="button-secondary" type="submit">تحويل لفاتورة</button></form>:"—"}</td></tr>)}</tbody></table></div>}
     </section>
     <section className="admin-panel project-list-panel"><div className="admin-panel-heading"><h2>إنشاء فاتورة بيع وترحيلها</h2><p>الترحيل يحدث المخزون والحسابات في عملية واحدة. لا يسمح ببيع كمية أكبر من الرصيد المتاح.</p></div>
       {!partyOptions.length||!warehouseOptions.length||!productOptions.length?<p className="auth-error">لازم تضيف عميلًا ومخزنًا وصنفًا واحدًا على الأقل قبل إصدار الفاتورة.</p>:<ErpDocumentForm mode="sale" parties={partyOptions} warehouses={warehouseOptions} products={productOptions} action={postErpSalesInvoice}/>}

@@ -10,7 +10,15 @@ const bool = (v: string) => ["true","1","yes","نعم"].includes(v.toLowerCase()
 function validate(entity: string, raw: Record<string,string>, rowNumber: number) {
   const errors: string[] = [];
   const required = (key: string, label: string) => { if (!raw[key]) errors.push(label + " مطلوب."); };
-  if (entity === "suppliers") {
+  if (entity === "projects") {
+    required("customer_email","البريد الإلكتروني للعميل"); required("project_name","اسم المشروع"); required("status","حالة المشروع");
+    if(raw.customer_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.customer_email)) errors.push("البريد الإلكتروني للعميل غير صحيح.");
+    if(!["planned","active","on_hold","cancelled"].includes(raw.status)) errors.push("حالة المشروع يجب أن تكون planned أو active أو on_hold أو cancelled.");
+    const progress=Number(raw.progress_percent); if(raw.progress_percent===""||!Number.isInteger(progress)||progress<0||progress>100) errors.push("نسبة الإنجاز يجب أن تكون رقمًا صحيحًا من 0 إلى 100.");
+    for(const key of ["start_date","due_date"]) if(raw[key] && !/^\d{4}-\d{2}-\d{2}$/.test(raw[key])) errors.push("التاريخ يجب أن يكون بصيغة YYYY-MM-DD.");
+    if(raw.start_date&&raw.due_date&&raw.due_date<raw.start_date) errors.push("موعد التسليم لا يمكن أن يسبق تاريخ البداية.");
+    if(raw.project_name.length>160) errors.push("اسم المشروع أطول من المسموح.");
+  } else if (entity === "suppliers") {
     required("supplier_name","اسم المورد");
     if (raw.supplier_name.length > 180) errors.push("اسم المورد أطول من المسموح.");
     if (raw.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.email)) errors.push("البريد الإلكتروني غير صحيح.");
@@ -70,12 +78,14 @@ export async function POST(request: Request, context: Context) {
     }).filter(x=>Object.values(x.raw).some(Boolean));
     if(!parsed.length) return NextResponse.json({error:"لا توجد بيانات للاستيراد."},{status:400});
     if(entity==="projects") {
+      const projectKeys=new Set<string>();
       for(const item of parsed) {
         if(!item.raw.customer_email) continue;
-        const {data:customer,error}=await auth.supabase.from("customers").select("id").eq("email",item.raw.customer_email.toLowerCase()).maybeSingle();
+        const {data:customer,error}=await auth.supabase.from("customers").select("id").ilike("email",item.raw.customer_email).maybeSingle();
         if(error||!customer) item.errors.push("لم يتم العثور على عميل بهذا البريد الإلكتروني أو البريد غير فريد.");
         else {
           (item as any).customerId=customer.id;
+          const importKey=customer.id+"|"+item.raw.project_name.toLowerCase(); if(projectKeys.has(importKey)) item.errors.push("المشروع مكرر داخل الملف."); projectKeys.add(importKey);
           const {data:existing,error:existingError}=await auth.supabase.from("projects").select("id").eq("customer_id",customer.id).eq("name",item.raw.project_name).limit(1);
           if(existingError) item.errors.push("تعذر التحقق من تكرار المشروع.");
           else if(existing?.length) item.errors.push("يوجد مشروع بنفس الاسم لهذا العميل بالفعل.");

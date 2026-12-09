@@ -27,5 +27,7 @@ jobs:
           working-directory: offline-erp
       - name: Validate Composer manifest
         run: composer validate --no-check-publish
+      - name: Validate application routes
+        run: php artisan route:list
       - name: Run feature tests
         run: php artisan test

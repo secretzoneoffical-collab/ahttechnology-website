@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createXlsx, type Cell } from "@/lib/erp/xlsx-lite";
 import { requireErpExcelAdmin } from "@/lib/erp/excel-auth";
 export const runtime="nodejs";
+const safe=(v:any):Cell=>typeof v==="string"&&/^[=+@-]/.test(v)?"'"+v:v??"";
 const reports:Record<string,{table:string;sheet:string;filename:string;columns:[string,string][];order:string}> = {
  "trial-balance":{table:"erp_trial_balance",sheet:"ميزان المراجعة",filename:"AHT-Trial-Balance",order:"account_code",columns:[["account_code","كود الحساب"],["account_name","اسم الحساب"],["account_type","نوع الحساب"],["total_debit","إجمالي المدين"],["total_credit","إجمالي الدائن"],["net_debit_balance","صافي مدين / دائن"]]},
  "income-statement":{table:"erp_income_statement",sheet:"قائمة الدخل",filename:"AHT-Income-Statement",order:"account_code",columns:[["account_code","كود الحساب"],["account_name","اسم الحساب"],["account_type","نوع الحساب"],["amount","القيمة"]]},

@@ -79,6 +79,10 @@ export default async function AdminDashboardPage() {
           <Link href="/admin/requests"><strong>طلبات الخدمات</strong><span>عرض الطلبات الواردة ومعلومات التواصل وتفاصيل الاحتياج.</span></Link>
           <Link href="/admin/customers"><strong>إدارة العملاء</strong><span>ملفات العملاء وتصنيفهم وملاحظاتهم وسجل طلباتهم.</span></Link>
           <Link href="/admin/projects"><strong>إدارة المشاريع</strong><span>إنشاء المشاريع ومتابعة المراحل والمهام والتحديثات.</span></Link>
+          <Link href="/admin/accounting"><strong>الحسابات</strong><span>دليل الحسابات ودفتر اليومية والقيود.</span></Link>
+          <Link href="/admin/sales"><strong>المبيعات</strong><span>عروض الأسعار وفواتير البيع والترحيل.</span></Link>
+          <Link href="/admin/purchases"><strong>المشتريات</strong><span>الموردون وأوامر الشراء وفواتير الموردين.</span></Link>
+          <Link href="/admin/inventory"><strong>المخازن والأصناف</strong><span>الأصناف والمخازن وأرصدة المخزون.</span></Link>
           <div><strong>إعدادات الموقع</strong><span>قيد التطوير — إعدادات المحتوى واللغات.</span></div>
         </div>
       </section>

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
-import { createXlsx, parseXlsx } from "@/lib/erp/xlsx-lite";
+import { createXlsx, parseXlsx, toXlsxArrayBuffer } from "@/lib/erp/xlsx-lite";
 import { requireErpExcelAdmin } from "@/lib/erp/excel-auth";
 import { entityConfig, excelSafe } from "@/lib/erp/excel-entities";
 
@@ -49,7 +49,7 @@ export async function GET(request: Request, context: Context) {
   if(action==="template") {
     const headers=templateHeaders(cfg);
     const file=createXlsx(headers,[],cfg.sheet);
-    return new NextResponse(file,{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename*=UTF-8''${cfg.filename}-Template.xlsx`,"Cache-Control":"no-store"}});
+    return new NextResponse(toXlsxArrayBuffer(file),{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename*=UTF-8''${cfg.filename}-Template.xlsx`,"Cache-Control":"no-store"}});
   }
   if(action!=="export") return NextResponse.json({error:"طلب غير صحيح."},{status:400});
   const select=entity==="projects" ? "name,description,status,progress_percent,start_date,due_date,project_code,customer:customers(customer_code)" : entity==="accounts" ? "account_code,account_name,account_name_en,account_type,normal_balance,is_control,parent:erp_accounts!erp_accounts_parent_id_fkey(account_code)" : [...cfg.fields,...(cfg.exportFields??[])].map(f=>f.key==="category_name"?"category:erp_product_categories(category_name)":f.key).join(",");
@@ -62,7 +62,7 @@ export async function GET(request: Request, context: Context) {
   const headers=[...templateHeaders(cfg),...(cfg.exportFields??[]).map(f=>f.label)];
   const rows=all.map(row=>[...cfg.fields.map(f=>excelSafe(entity==="projects" ? ({customer_code:row.customer?.customer_code,project_name:row.name}[f.key] ?? row[f.key]) : f.key==="category_name"?row.category?.category_name:f.key==="parent_account_code"?row.parent?.account_code:row[f.key])),...(cfg.exportFields??[]).map(f=>excelSafe(row[f.key]))]);
   const file=createXlsx(headers,rows,cfg.sheet);
-  return new NextResponse(file,{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename*=UTF-8''${cfg.filename}-Export.xlsx`,"Cache-Control":"no-store"}});
+  return new NextResponse(toXlsxArrayBuffer(file),{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename*=UTF-8''${cfg.filename}-Export.xlsx`,"Cache-Control":"no-store"}});
 }
 export async function POST(request: Request, context: Context) {
   const auth=await requireErpExcelAdmin(); if("error" in auth) return NextResponse.json({error:auth.error},{status:auth.status});

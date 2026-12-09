@@ -7,7 +7,7 @@ The ERP modules are implemented in the AHT admin portal and use the existing aut
 ### Accounting
 - Base chart of accounts seeded for cash, banks, receivables, inventory, payables, VAT input/output, capital, sales, cost of goods sold and operating expenses.
 - Journal entries and journal lines with balanced debit/credit validation for manual journals.
-- Automatic journal posting for sales invoices, purchase bills, customer receipts and supplier payments.
+- Automatic journal posting for sales invoices, purchase bills, customer receipts and supplier payments.\n- Customer receipt and supplier payment vouchers reduce open balances and cannot exceed the outstanding amount.\n- Customer and supplier balance summaries are calculated from posted invoices/bills and cash vouchers.
 - Customer and supplier outstanding-balance views derived from posted documents and cash transactions.
 - Receipt and payment posting is limited to available customer receivables / supplier payables and uses an active cash or bank account.
 
@@ -27,7 +27,7 @@ The ERP modules are implemented in the AHT admin portal and use the existing aut
 - Product master with barcode, category, unit, cost/sale prices, taxability and reorder level.
 - Multiple warehouses.
 - Stock balances are calculated from the stock movement ledger, not edited directly.
-- Warehouse transfers create paired source-out and destination-in movements and preserve total stock.
+- Warehouse transfers create paired source-out and destination-in movements and preserve total stock.\n- Transfer posting validates available source stock and records both sides in one transaction.
 - Reorder-level warnings are displayed in the inventory screen.
 
 ## Database objects
@@ -89,7 +89,7 @@ A rollback-only database smoke test exercised:
 
 The smoke test used a transaction that was rolled back, so it did not leave test customers, suppliers, products, invoices, payments or transfers in the live database. Sequence values may have gaps because generated sequences are intentionally never reused.
 
-The Vercel preview build passed TypeScript and production compilation for the branch before the latest cash/transfer UI additions. A new preview build is required to verify those latest UI additions.
+The latest Vercel preview build completed successfully after the cash/transfer UI additions, including TypeScript checks and production compilation.
 
 ## Remaining work before calling this a full ERP
 

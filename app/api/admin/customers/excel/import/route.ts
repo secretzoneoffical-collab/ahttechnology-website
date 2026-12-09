@@ -27,8 +27,11 @@ function parseRows(rows: string[][]) {
     if (row.notes && row.notes.length > 5000) errors.push("الملاحظات أطول من المسموح.");
     return { rowNumber: index + 2, data: row, errors };
   }).filter(x => Object.values(x.data).some(v => v !== null && v !== ""));
-  const emails = new Set<string>();
-  for (const item of data) if (item.data.email) { if (emails.has(item.data.email)) item.errors.push("البريد الإلكتروني مكرر داخل الملف."); emails.add(item.data.email); }
+  const emails = new Set<string>(); const identities = new Set<string>();
+  for (const item of data) {
+    if (item.data.email) { if (emails.has(item.data.email)) item.errors.push("البريد الإلكتروني مكرر داخل الملف."); emails.add(item.data.email); }
+    const identity=item.data.full_name.toLowerCase()+"|"+item.data.phone; if(identities.has(identity)) item.errors.push("العميل مكرر بالاسم ورقم الهاتف داخل الملف."); identities.add(identity);
+  }
   return data;
 }
 export async function POST(request: Request) {
@@ -46,6 +49,12 @@ export async function POST(request: Request) {
       if (error) return NextResponse.json({ error: "تعذر التحقق من تكرار البريد الإلكتروني." }, { status: 500 });
       const found = new Set((existing ?? []).map((x: any) => String(x.email).toLowerCase()));
       for (const item of parsed) if (item.data.email && found.has(item.data.email)) item.errors.push("البريد الإلكتروني مسجل بالفعل في النظام.");
+    }
+    const phones=[...new Set(parsed.map(x=>x.data.phone).filter(Boolean))];
+    if(phones.length){
+      const {data:existingPhones,error}=await auth.supabase.from("customers").select("full_name,phone").in("phone",phones);
+      if(error)return NextResponse.json({error:"تعذر التحقق من تكرار أرقام الهاتف."},{status:500});
+      for(const item of parsed) if((existingPhones??[]).some((x:any)=>x.phone===item.data.phone&&String(x.full_name).toLowerCase()===item.data.full_name.toLowerCase())) item.errors.push("يوجد عميل بنفس الاسم ورقم الهاتف بالفعل.");
     }
     const action = String(form.get("action") ?? "preview");
     if (action === "preview") return NextResponse.json({ rows: parsed.map(x => ({ rowNumber: x.rowNumber, data: x.data, errors: x.errors })), validCount: parsed.filter(x => !x.errors.length).length, errorCount: parsed.filter(x => x.errors.length).length });

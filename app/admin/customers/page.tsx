@@ -16,7 +16,7 @@ export default async function AdminCustomersPage({ searchParams }: { searchParam
   const { supabase } = await requireAdmin();
   const { data: customers, error } = await supabase
     .from("customers")
-    .select("id, customer_type, full_name, company_name, email, phone, status, created_at")
+    .select("id, customer_code, customer_type, full_name, company_name, email, phone, status, created_at")
     .order("created_at", { ascending: false })
     .limit(200);
 
@@ -48,7 +48,7 @@ export default async function AdminCustomersPage({ searchParams }: { searchParam
               <tbody>
                 {customers.map((customer) => (
                   <tr key={customer.id}>
-                    <td>{customer.full_name}<small className="admin-cell-sub">{customer.company_name || "—"}</small></td>
+                    <td>{customer.full_name}<small className="admin-cell-sub" dir="ltr">{customer.customer_code}</small><small className="admin-cell-sub">{customer.company_name || "—"}</small></td>
                     <td>{customer.customer_type === "company" ? "شركة" : "فرد"}</td>
                     <td><a href={customer.email ? `mailto:${customer.email}` : undefined}>{customer.email || "—"}</a><small className="admin-cell-sub" dir="ltr">{customer.phone}</small></td>
                     <td><span className={customer.status === "active" ? "admin-status active" : "admin-role"}>{statusLabels[customer.status] || customer.status}</span></td>

@@ -94,3 +94,56 @@ export function ErpJournalForm({ accounts, action }: { accounts: JournalAccount[
     <button className="button-primary" type="submit" disabled={debit<=0||Math.abs(debit-credit)>=0.005}>ترحيل القيد</button>
   </form>;
 }
+
+
+export function ErpCashTransactionForm({
+  customers,suppliers,cashAccounts,action
+}:{
+  customers:{id:string;label:string}[];
+  suppliers:{id:string;label:string}[];
+  cashAccounts:{id:string;label:string}[];
+  action:(formData:FormData)=>void|Promise<void>;
+}) {
+  const [type,setType]=useState<"receipt"|"payment">("receipt");
+  const parties=type==="receipt"?customers:suppliers;
+  return <form action={action} className="project-create-form">
+    <div className="erp-form-grid">
+      <label>نوع السند<select name="transaction_type" value={type} onChange={e=>setType(e.target.value as "receipt"|"payment")}><option value="receipt">سند قبض من عميل</option><option value="payment">سند صرف لمورد</option></select></label>
+      <label>{type==="receipt"?"العميل":"المورد"}<select name="party_id" required><option value="">اختر {type==="receipt"?"العميل":"المورد"}</option>{parties.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
+      <label>الصندوق / البنك<select name="cash_account_id" required><option value="">اختر الحساب</option>{cashAccounts.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select></label>
+      <label>تاريخ السند<input type="date" name="transaction_date" defaultValue={new Date().toISOString().slice(0,10)} required/></label>
+      <label>المبلغ<input type="number" name="amount" min="0.01" step="0.01" required/></label>
+    </div>
+    <label>البيان<textarea name="notes" rows={2}/></label>
+    <button className="button-primary" type="submit">ترحيل السند</button>
+  </form>;
+}
+
+export function ErpStockTransferForm({
+  warehouses,products,action
+}:{
+  warehouses:{id:string;label:string}[];
+  products:{id:string;label:string}[];
+  action:(formData:FormData)=>void|Promise<void>;
+}) {
+  const [source,setSource]=useState("");
+  const [destination,setDestination]=useState("");
+  const [items,setItems]=useState<{product_id:string;quantity:string}[]>([{product_id:"",quantity:"1"}]);
+  function update(i:number,key:"product_id"|"quantity",value:string){setItems(old=>old.map((x,n)=>n===i?{...x,[key]:value}:x));}
+  return <form action={action} className="project-create-form">
+    <div className="erp-form-grid">
+      <label>من مخزن<select name="source_warehouse_id" value={source} onChange={e=>setSource(e.target.value)} required><option value="">اختر المخزن المصدر</option>{warehouses.map(w=><option key={w.id} value={w.id}>{w.label}</option>)}</select></label>
+      <label>إلى مخزن<select name="destination_warehouse_id" value={destination} onChange={e=>setDestination(e.target.value)} required><option value="">اختر المخزن المستلم</option>{warehouses.filter(w=>w.id!==source).map(w=><option key={w.id} value={w.id}>{w.label}</option>)}</select></label>
+      <label>تاريخ التحويل<input type="date" name="transfer_date" defaultValue={new Date().toISOString().slice(0,10)} required/></label>
+    </div>
+    <div className="erp-lines-heading"><strong>الأصناف والكميات</strong><button type="button" className="button-secondary" onClick={()=>setItems(old=>[...old,{product_id:"",quantity:"1"}])}>+ إضافة صنف</button></div>
+    {items.map((item,i)=><div className="erp-line-row" key={i}>
+      <label>الصنف<select value={item.product_id} onChange={e=>update(i,"product_id",e.target.value)} required><option value="">اختر الصنف</option>{products.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
+      <label>الكمية<input type="number" min="0.001" step="0.001" value={item.quantity} onChange={e=>update(i,"quantity",e.target.value)} required/></label>
+      <button type="button" className="admin-text-button" disabled={items.length===1} onClick={()=>setItems(old=>old.filter((_,n)=>n!==i))}>حذف</button>
+    </div>)}
+    <label>ملاحظات<textarea name="notes" rows={2}/></label>
+    <input type="hidden" name="items_json" value={JSON.stringify(items.map(x=>({product_id:x.product_id,quantity:Number(x.quantity)})))}/>
+    <button className="button-primary" type="submit" disabled={!source||!destination||source===destination}>تنفيذ التحويل</button>
+  </form>;
+}

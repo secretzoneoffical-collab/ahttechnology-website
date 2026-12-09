@@ -144,3 +144,51 @@ export async function postErpPurchaseBill(formData: FormData) {
   revalidatePath("/admin/accounting");
   redirect("/admin/purchases?created=" + encodeURIComponent(data?.[0]?.bill_code ?? "1"));
 }
+
+
+export async function createErpSalesQuote(formData: FormData) {
+  const { supabase } = await adminContext();
+  const items = parseItems(formData, "unit_price");
+  const { data, error } = await supabase.rpc("erp_create_sales_quote", {
+    p_customer_id: textValue(formData, "customer_id"),
+    p_quote_date: textValue(formData, "document_date") || null,
+    p_valid_until: textValue(formData, "valid_until") || null,
+    p_notes: textValue(formData, "notes") || null,
+    p_items: items
+  });
+  if (error) throw new Error("تعذر إنشاء عرض السعر: " + error.message);
+  revalidatePath("/admin/sales");
+  redirect("/admin/sales?quote=" + encodeURIComponent(data?.[0]?.quote_code ?? "1"));
+}
+
+export async function createErpPurchaseOrder(formData: FormData) {
+  const { supabase } = await adminContext();
+  const items = parseItems(formData, "unit_cost");
+  const { data, error } = await supabase.rpc("erp_create_purchase_order", {
+    p_supplier_id: textValue(formData, "supplier_id"),
+    p_warehouse_id: textValue(formData, "warehouse_id"),
+    p_order_date: textValue(formData, "document_date") || null,
+    p_expected_date: textValue(formData, "expected_date") || null,
+    p_notes: textValue(formData, "notes") || null,
+    p_items: items
+  });
+  if (error) throw new Error("تعذر إنشاء أمر الشراء: " + error.message);
+  revalidatePath("/admin/purchases");
+  redirect("/admin/purchases?order=" + encodeURIComponent(data?.[0]?.order_code ?? "1"));
+}
+
+export async function createErpManualJournal(formData: FormData) {
+  const { supabase } = await adminContext();
+  const raw = textValue(formData, "lines_json");
+  let lines: unknown;
+  try { lines = JSON.parse(raw); } catch { throw new Error("بيانات القيد غير صحيحة."); }
+  if (!Array.isArray(lines) || lines.length < 2 || lines.length > 100) throw new Error("القيد يحتاج سطرين على الأقل.");
+  const { data, error } = await supabase.rpc("erp_create_manual_journal", {
+    p_entry_date: textValue(formData, "entry_date") || null,
+    p_description: textValue(formData, "description"),
+    p_lines: lines
+  });
+  if (error) throw new Error("تعذر ترحيل القيد: " + error.message);
+  revalidatePath("/admin/accounting");
+  redirect("/admin/accounting?journal=" + encodeURIComponent(data?.[0]?.journal_code ?? "1"));
+}

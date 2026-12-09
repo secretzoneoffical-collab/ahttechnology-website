@@ -13,7 +13,7 @@ export default async function SalesPage({searchParams}:{searchParams:Promise<{cr
     db.from("erp_warehouses").select("id,warehouse_name").eq("is_active",true).order("warehouse_name"),
     db.from("erp_products").select("id,product_code,product_name,sale_price").eq("is_active",true).order("product_name"),
     db.from("erp_sales_invoices").select("id,invoice_code,invoice_date,status,subtotal,tax_total,total,customers(full_name,company_name),projects(project_code,name)").order("created_at",{ascending:false}).limit(100),
-    db.from("erp_sales_quotes").select("id,quote_code,quote_date,valid_until,status,total,customers(full_name,company_name)").order("created_at",{ascending:false}).limit(100),
+    db.from("erp_sales_quotes").select("id,customer_id,quote_code,quote_date,valid_until,status,total,customers(full_name,company_name)").order("created_at",{ascending:false}).limit(100),
     db.from("projects").select("id,project_code,name,customer_id").order("created_at",{ascending:false}).limit(500)
   ]);
   const partyOptions=(customers??[]).map((c:any)=>({id:c.id,label:c.company_name?c.company_name+" — "+c.full_name:c.full_name}));

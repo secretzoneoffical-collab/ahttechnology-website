@@ -105,10 +105,14 @@ Export wizard:
 
 ## Current implementation status
 
-Partial implementation has started on `feature/aht-erp-core-modules`:
+Implementation is committed to `feature/aht-erp-core-modules` and remains undeployed:
 - A dependency-free server-side XLSX reader/writer based on Node.js ZIP/deflate primitives is present in `lib/erp/xlsx-lite.ts`.
-- The Customers page has a dedicated template download, XLSX export, import preview, row-level validation and explicit confirmation flow.
-- Customer export pages through the full customer table (up to the current 20,000-row safety cap); it does not yet have page filters to mirror.
-- Customer import is limited to 1,000 rows and 5 MB, rejects formula cells, macro/external-link files and duplicate email addresses, and relies on database-generated customer codes.
+- Customers: dedicated template, export, preview, row validation and explicit confirmation.
+- Suppliers, products, warehouses, chart of accounts and projects: dedicated per-page templates, exports, preview and explicit import confirmation.
+- Projects resolve the customer by email and reject missing/ambiguous customer matches and duplicate project names for that customer.
+- Accounting reports export trial balance, income statement, customer balances and supplier balances. Inventory exports calculated stock balances.
+- Sales and purchasing pages export document headers and item rows for quotes, invoices, purchase orders and bills.
+- Master-data imports are limited to 1,000 rows and 5 MB, reject formula cells, macro/external-link content, and validate duplicate keys where configured. System-generated IDs/document codes are not imported.
+- Export endpoints page through the full result set rather than the page UI limit. The existing customer export likewise no longer stops at 20,000 rows.
 
-Not yet implemented: Excel controls and module-specific templates for suppliers, products/services, warehouses, sales/purchasing documents, projects, accounting and reports; persistent import-batch audit/idempotency records; comprehensive workbook compatibility tests; and production deployment. The XLSX utility currently reads the first worksheet and supports standard inline/shared-string cell values. Treat this as an initial implementation, not a completed ERP-wide Excel feature.
+Not yet implemented: importing sales/purchase documents as drafts with a database-backed idempotent import batch and audit trail; export of every possible journal/cash movement report; full parity with arbitrary page filters; broad Excel compatibility tests; and production deployment. Document import is intentionally not enabled because posting financial documents or re-importing the same batch could alter stock, ledgers and balances. The XLSX utility reads the first worksheet and supports standard inline/shared-string cell values. Treat this as substantial partial coverage, not a fully completed ERP-wide Excel feature.

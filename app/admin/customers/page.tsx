@@ -11,7 +11,8 @@ const statusLabels: Record<string, string> = {
   inactive: "غير نشط"
 };
 
-export default async function AdminCustomersPage() {
+export default async function AdminCustomersPage({ searchParams }: { searchParams: Promise<{ delete_error?: string }> }) {
+  const params = await searchParams;
   const { supabase } = await requireAdmin();
   const { data: customers, error } = await supabase
     .from("customers")
@@ -29,6 +30,8 @@ export default async function AdminCustomersPage() {
         </div>
         <span className="admin-count">{customers?.length ?? 0} عميل</span>
       </div>
+      {params.delete_error === "related" && <p className="auth-error" role="alert">لا يمكن حذف العميل لأنه مرتبط بمشروع أو سجل آخر. احذف أو انقل السجلات المرتبطة أولًا، ثم حاول مرة أخرى.</p>}
+      {params.delete_error === "failed" && <p className="auth-error" role="alert">تعذر حذف العميل بسبب خطأ في قاعدة البيانات. لم يتم تأكيد الحذف.</p>}
       <section className="admin-panel">
         {error ? (
           <p className="auth-error">تعذر تحميل سجل العملاء. راجع صلاحيات قاعدة البيانات.</p>

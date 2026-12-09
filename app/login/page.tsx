@@ -37,7 +37,16 @@ function LoginForm() {
       ]);
 
       if (signInError) {
-        setError(isArabic ? "تعذر تسجيل الدخول. راجع البريد الإلكتروني وكلمة المرور، أو حاول مرة أخرى." : "Unable to sign in. Check your email and password, or try again.");
+        const code = "code" in signInError ? String(signInError.code) : "";
+        const status = "status" in signInError ? Number(signInError.status) : 0;
+        const message = code === "email_not_confirmed"
+          ? (isArabic ? "البريد الإلكتروني لم يتم تأكيده بعد. راجع رسالة التأكيد أو تواصل مع إدارة AHT." : "Your email address has not been confirmed yet. Check your confirmation email or contact AHT.")
+          : code === "over_request_rate_limit" || status === 429
+            ? (isArabic ? "محاولات تسجيل الدخول كثيرة. انتظر قليلًا ثم حاول مرة أخرى." : "Too many sign-in attempts. Please wait a moment and try again.")
+            : code === "invalid_credentials"
+              ? (isArabic ? "بيانات الدخول غير صحيحة، أو أن الحساب لا يستخدم كلمة مرور. راجع البريد وكلمة المرور أو استخدم استعادة كلمة المرور." : "The sign-in details are invalid, or this account does not use password sign-in. Check your email and password or reset your password.")
+              : (isArabic ? "تعذر تسجيل الدخول حاليًا. حاول مرة أخرى، وإذا استمرت المشكلة تواصل مع AHT." : "Unable to sign in right now. Please try again or contact AHT if the problem continues.");
+        setError(message);
         return;
       }
 
@@ -80,7 +89,7 @@ export default function LoginPage() {
       <section className="auth-card">
         <div style={{ display: "flex", justifyContent: "flex-end" }}><LanguageSwitcher /></div>
         <Link className="auth-brand" href="/">AHT <span>ALI HANY TECHNOLOGY</span></Link>
-        <span className="eyebrow">{isArabic ? "بوابة العملاء" : "CLIENT PORTAL"}</span>
+        <span className="eyebrow">{isArabic ? "الدخول إلى حساب AHT" : "AHT ACCOUNT ACCESS"}</span>
         <h1>{isArabic ? "تسجيل الدخول" : "Sign in"}</h1>
         <p className="auth-muted">{isArabic ? "سجّل الدخول للوصول إلى حسابك وخدمات AHT." : "Sign in to access your AHT account and services."}</p>
         <Suspense fallback={<p className="auth-muted">{isArabic ? "جارٍ تحميل نموذج الدخول..." : "Loading sign-in form..." }</p>}>

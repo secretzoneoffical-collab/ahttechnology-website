@@ -14,7 +14,7 @@ const importHeaders:Record<string,string[]> = {
  "purchase-orders":["مرجع الاستيراد — مطلوب","كود المورد — مطلوب","كود المخزن — مطلوب","كود الصنف — مطلوب","الكمية — مطلوب","تكلفة الوحدة — اختياري","تاريخ الأمر — YYYY-MM-DD","تاريخ التوريد المتوقع — YYYY-MM-DD","ملاحظات — اختياري"]
 };
 const safeRef=(v:string)=>/^[A-Za-z0-9.-]{1,80}$/.test(v);
-const validDate=(v:string)=>{if(!v)return true;if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(v))return false;const d=new Date(v+"T00:00:00Z");return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===v;};
+const validDate=(v:string)=>{if(!v)return true;if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=new Date(v+"T00:00:00Z");return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===v;};
 async function prepareDraftImport(auth:any,type:string,file:File) {
  const headers=importHeaders[type]; if(!headers) throw new Error("استيراد هذا النوع من المستندات غير متاح.");
  const rows=parseXlsx(new Uint8Array(await file.arrayBuffer()));
@@ -103,7 +103,7 @@ export async function POST(request:Request){
   if(prepared.errorCount)return NextResponse.json({error:"أصلح أخطاء كل المستندات قبل التأكيد.",rows:prepared.rowErrors,documents:prepared.summaries},{status:422});
   let imported=0;const failures:any[]=[];
   for(const group of prepared.groups){
-   const marker=`[AHT-EXCEL:${type.toUpperCase()}:${group.ref}]`,notes=[marker,group.notes].filter(Boolean).join("\\n");
+   const marker=`[AHT-EXCEL:${type.toUpperCase()}:${group.ref}]`,notes=[marker,group.notes].filter(Boolean).join("\n");
    const items=group.items.map((i:any)=>type==="sales-quotes"?{product_id:i.productId,quantity:i.quantity,...(i.price===null?{}:{unit_price:i.price})}:{product_id:i.productId,quantity:i.quantity,...(i.price===null?{}:{unit_cost:i.price})});
    const args:any=type==="sales-quotes"?{p_quote_date:group.date||null,p_valid_until:group.due||null,p_notes:notes,p_items:items}:{p_order_date:group.date||null,p_expected_date:group.due||null,p_notes:notes,p_items:items};
    if(type==="sales-quotes"){const customerList=await auth.supabase.from("customers").select("id").eq("email",group.party.toLowerCase()).maybeSingle();if(customerList.error||!customerList.data){failures.push({ref:group.ref,error:"تعذر استرجاع العميل أثناء التأكيد."});continue;}args.p_customer_id=customerList.data.id;}

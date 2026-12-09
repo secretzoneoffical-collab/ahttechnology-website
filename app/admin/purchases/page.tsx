@@ -1,6 +1,6 @@
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { ErpDocumentForm } from "@/components/erp-document-form";
-import { createErpPurchaseOrder, createErpSupplier, postErpPurchaseBill } from "../erp-actions";
+import { convertErpPurchaseOrderToBill, createErpPurchaseOrder, createErpSupplier, postErpPurchaseBill } from "../erp-actions";
 
 export const dynamic = "force-dynamic";
 const money=(v:number)=>new Intl.NumberFormat("ar-EG",{style:"currency",currency:"EGP"}).format(v||0);
@@ -31,7 +31,7 @@ export default async function PurchasesPage({searchParams}:{searchParams:Promise
     </section>
     <section className="admin-panel project-list-panel"><div className="admin-panel-heading"><h2>أمر شراء جديد</h2><p>تسجيل الأصناف والكميات والتكلفة المتوقعة قبل الاستلام.</p></div>
       {!partyOptions.length||!warehouseOptions.length||!productOptions.length?<p className="auth-error">أضف موردًا ومخزنًا وصنفًا قبل إنشاء أمر الشراء.</p>:<ErpDocumentForm mode="order" parties={partyOptions} warehouses={warehouseOptions} products={productOptions} action={createErpPurchaseOrder}/>}
-      <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>رقم الأمر</th><th>المورد</th><th>تاريخ الأمر</th><th>التوريد المتوقع</th><th>الإجمالي</th><th>الحالة</th></tr></thead><tbody>{(orders??[]).map((o:any)=><tr key={o.id}><td dir="ltr">{o.order_code}</td><td>{o.erp_suppliers?.supplier_name||"—"}</td><td>{o.order_date}</td><td>{o.expected_date||"—"}</td><td>{money(o.total)}</td><td>{o.status}</td></tr>)}</tbody></table></div>
+      <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>رقم الأمر</th><th>المورد</th><th>تاريخ الأمر</th><th>التوريد المتوقع</th><th>الإجمالي</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>{(orders??[]).map((o:any)=><tr key={o.id}><td dir="ltr">{o.order_code}</td><td>{o.erp_suppliers?.supplier_name||"—"}</td><td>{o.order_date}</td><td>{o.expected_date||"—"}</td><td>{money(o.total)}</td><td>{o.status}</td><td>{!["received","cancelled"].includes(o.status)?<form action={convertErpPurchaseOrderToBill} className="erp-inline-action"><input type="hidden" name="order_id" value={o.id}/><input name="supplier_invoice_number" placeholder="رقم فاتورة المورد"/><input type="date" name="bill_date" defaultValue={new Date().toISOString().slice(0,10)}/><button className="button-secondary" type="submit">استلام وتحويل لفاتورة</button></form>:"—"}</td></tr>)}</tbody></table></div>
     </section>
     <section className="admin-panel project-list-panel"><div className="admin-panel-heading"><h2>فاتورة شراء / استلام مخزني</h2><p>ترحيل الفاتورة يضيف الكميات للمخزن ويحدث حساب المخزون والمورد وضريبة المدخلات.</p></div>
       {!partyOptions.length||!warehouseOptions.length||!productOptions.length?<p className="auth-error">أضف موردًا ومخزنًا وصنفًا قبل تسجيل فاتورة الشراء.</p>:<ErpDocumentForm mode="purchase" parties={partyOptions} warehouses={warehouseOptions} products={productOptions} action={postErpPurchaseBill}/>}

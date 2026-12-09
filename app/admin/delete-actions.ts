@@ -34,7 +34,8 @@ export async function deleteUserAccountRecord(formData: FormData) {
   const userId = idFrom(formData, "record_id");
   const { supabase, user } = await requireAdmin();
   if (user.id === userId) throw new Error("لا يمكنك حذف حسابك الحالي.");
-  const { error } = await supabase.rpc("admin_delete_user_account", { target_user_id: userId });
+  const db = supabase as any;
+  const { error } = await db.rpc("admin_delete_user_account", { target_user_id: userId });
   if (error) throw new Error("تعذر حذف الحساب. تأكد من عدم وجود ملفات أو تحديثات مشاريع مرتبطة به، وحاول بعد معالجة الارتباطات.");
   revalidatePath("/admin/users");
   revalidatePath("/admin/team");

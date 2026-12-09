@@ -1,0 +1,31 @@
+name: Offline ERP CI
+on:
+  push:
+    paths:
+      - 'offline-erp/**'
+      - '.github/workflows/offline-erp-ci.yml'
+  pull_request:
+    paths:
+      - 'offline-erp/**'
+      - '.github/workflows/offline-erp-ci.yml'
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: offline-erp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite, bcmath, openssl, tokenizer, xml, ctype, fileinfo
+          coverage: none
+      - uses: ramsey/composer-install@v3
+        with:
+          working-directory: offline-erp
+      - name: Validate Composer manifest
+        run: composer validate --no-check-publish
+      - name: Run feature tests
+        run: php artisan test

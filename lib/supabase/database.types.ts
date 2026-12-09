@@ -45,6 +45,13 @@ export type Database = {
             referencedRelation: "customers"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "customer_users_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "erp_customer_balances"
+            referencedColumns: ["customer_id"]
+          },
         ]
       }
       customers: {
@@ -143,6 +150,95 @@ export type Database = {
             columns: ["parent_id"]
             isOneToOne: false
             referencedRelation: "erp_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      erp_cash_transactions: {
+        Row: {
+          amount: number
+          cash_account_id: string
+          created_at: string
+          created_by: string
+          customer_id: string | null
+          id: string
+          journal_entry_id: string | null
+          notes: string | null
+          supplier_id: string | null
+          transaction_code: string
+          transaction_date: string
+          transaction_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          cash_account_id: string
+          created_at?: string
+          created_by: string
+          customer_id?: string | null
+          id?: string
+          journal_entry_id?: string | null
+          notes?: string | null
+          supplier_id?: string | null
+          transaction_code?: string
+          transaction_date?: string
+          transaction_type: string
+        }
+        Update: {
+          amount?: number
+          cash_account_id?: string
+          created_at?: string
+          created_by?: string
+          customer_id?: string | null
+          id?: string
+          journal_entry_id?: string | null
+          notes?: string | null
+          supplier_id?: string | null
+          transaction_code?: string
+          transaction_date?: string
+          transaction_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "erp_cash_transactions_cash_account_id_fkey"
+            columns: ["cash_account_id"]
+            isOneToOne: false
+            referencedRelation: "erp_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "erp_cash_transactions_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "erp_cash_transactions_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "erp_customer_balances"
+            referencedColumns: ["customer_id"]
+          },
+          {
+            foreignKeyName: "erp_cash_transactions_journal_entry_id_fkey"
+            columns: ["journal_entry_id"]
+            isOneToOne: false
+            referencedRelation: "erp_journal_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "erp_cash_transactions_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "erp_supplier_balances"
+            referencedColumns: ["supplier_id"]
+          },
+          {
+            foreignKeyName: "erp_cash_transactions_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "erp_suppliers"
             referencedColumns: ["id"]
           },
         ]
@@ -465,6 +561,13 @@ export type Database = {
             foreignKeyName: "erp_purchase_bills_supplier_id_fkey"
             columns: ["supplier_id"]
             isOneToOne: false
+            referencedRelation: "erp_supplier_balances"
+            referencedColumns: ["supplier_id"]
+          },
+          {
+            foreignKeyName: "erp_purchase_bills_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
             referencedRelation: "erp_suppliers"
             referencedColumns: ["id"]
           },
@@ -588,6 +691,13 @@ export type Database = {
           warehouse_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "erp_purchase_orders_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "erp_supplier_balances"
+            referencedColumns: ["supplier_id"]
+          },
           {
             foreignKeyName: "erp_purchase_orders_supplier_id_fkey"
             columns: ["supplier_id"]
@@ -741,6 +851,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "erp_sales_invoices_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "erp_customer_balances"
+            referencedColumns: ["customer_id"]
+          },
+          {
             foreignKeyName: "erp_sales_invoices_journal_entry_id_fkey"
             columns: ["journal_entry_id"]
             isOneToOne: false
@@ -871,6 +988,13 @@ export type Database = {
             referencedRelation: "customers"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "erp_sales_quotes_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "erp_customer_balances"
+            referencedColumns: ["customer_id"]
+          },
         ]
       }
       erp_stock_movements: {
@@ -942,6 +1066,119 @@ export type Database = {
           {
             foreignKeyName: "erp_stock_movements_warehouse_id_fkey"
             columns: ["warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "erp_warehouses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      erp_stock_transfer_items: {
+        Row: {
+          id: string
+          product_id: string
+          quantity: number
+          transfer_id: string
+          unit_cost: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          product_id: string
+          quantity: number
+          transfer_id: string
+          unit_cost?: number
+        }
+        Update: {
+          id?: string
+          product_id?: string
+          quantity?: number
+          transfer_id?: string
+          unit_cost?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "erp_stock_transfer_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "erp_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "erp_stock_transfer_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "erp_stock_balances"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "erp_stock_transfer_items_transfer_id_fkey"
+            columns: ["transfer_id"]
+            isOneToOne: false
+            referencedRelation: "erp_stock_transfers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      erp_stock_transfers: {
+        Row: {
+          created_at: string
+          created_by: string
+          destination_warehouse_id: string
+          id: string
+          notes: string | null
+          source_warehouse_id: string
+          status: string
+          transfer_code: string
+          transfer_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          destination_warehouse_id: string
+          id?: string
+          notes?: string | null
+          source_warehouse_id: string
+          status?: string
+          transfer_code?: string
+          transfer_date?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          destination_warehouse_id?: string
+          id?: string
+          notes?: string | null
+          source_warehouse_id?: string
+          status?: string
+          transfer_code?: string
+          transfer_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "erp_stock_transfers_destination_warehouse_id_fkey"
+            columns: ["destination_warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "erp_stock_balances"
+            referencedColumns: ["warehouse_id"]
+          },
+          {
+            foreignKeyName: "erp_stock_transfers_destination_warehouse_id_fkey"
+            columns: ["destination_warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "erp_warehouses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "erp_stock_transfers_source_warehouse_id_fkey"
+            columns: ["source_warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "erp_stock_balances"
+            referencedColumns: ["warehouse_id"]
+          },
+          {
+            foreignKeyName: "erp_stock_transfers_source_warehouse_id_fkey"
+            columns: ["source_warehouse_id"]
             isOneToOne: false
             referencedRelation: "erp_warehouses"
             referencedColumns: ["id"]
@@ -1392,6 +1629,13 @@ export type Database = {
             referencedRelation: "customers"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "projects_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "erp_customer_balances"
+            referencedColumns: ["customer_id"]
+          },
         ]
       }
       service_requests: {
@@ -1455,10 +1699,30 @@ export type Database = {
             referencedRelation: "customers"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "service_requests_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "erp_customer_balances"
+            referencedColumns: ["customer_id"]
+          },
         ]
       }
     }
     Views: {
+      erp_customer_balances: {
+        Row: {
+          company_name: string | null
+          customer_code: string | null
+          customer_id: string | null
+          full_name: string | null
+          outstanding_balance: number | null
+          total_receipts: number | null
+          total_sales: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       erp_stock_balances: {
         Row: {
           product_code: string | null
@@ -1469,6 +1733,18 @@ export type Database = {
           warehouse_code: string | null
           warehouse_id: string | null
           warehouse_name: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      erp_supplier_balances: {
+        Row: {
+          outstanding_balance: number | null
+          supplier_code: string | null
+          supplier_id: string | null
+          supplier_name: string | null
+          total_bills: number | null
+          total_payments: number | null
         }
         ComputedFields: never
         Relationships: []
@@ -1517,6 +1793,34 @@ export type Database = {
           quote_code: string
           quote_id: string
           quote_total: number
+        }[]
+      }
+      erp_create_stock_transfer: {
+        Args: {
+          p_destination_warehouse: string
+          p_items: Json
+          p_notes: string
+          p_source_warehouse: string
+          p_transfer_date: string
+        }
+        Returns: {
+          transfer_code: string
+          transfer_id: string
+        }[]
+      }
+      erp_post_cash_transaction: {
+        Args: {
+          p_amount: number
+          p_cash_account_id: string
+          p_date: string
+          p_notes: string
+          p_party_id: string
+          p_type: string
+        }
+        Returns: {
+          journal_code: string
+          transaction_code: string
+          transaction_id: string
         }[]
       }
       erp_post_purchase_bill: {

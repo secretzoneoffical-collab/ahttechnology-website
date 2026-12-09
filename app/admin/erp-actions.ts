@@ -118,6 +118,11 @@ export async function postErpSalesInvoice(formData: FormData) {
     p_items: items
   });
   if (error) throw new Error("تعذر ترحيل فاتورة البيع: " + error.message);
+  const project_id = textValue(formData, "project_id") || null;
+  if (data?.[0]?.invoice_id) {
+    const { error: projectError } = await supabase.from("erp_sales_invoices").update({ project_id }).eq("id", data[0].invoice_id);
+    if (projectError) throw new Error("تم إنشاء الفاتورة لكن تعذر ربطها بالمشروع: " + projectError.message);
+  }
   revalidatePath("/admin/sales");
   revalidatePath("/admin/inventory");
   revalidatePath("/admin/accounting");
@@ -140,6 +145,11 @@ export async function postErpPurchaseBill(formData: FormData) {
     p_items: items
   });
   if (error) throw new Error("تعذر ترحيل فاتورة الشراء: " + error.message);
+  const project_id = textValue(formData, "project_id") || null;
+  if (data?.[0]?.bill_id) {
+    const { error: projectError } = await supabase.from("erp_purchase_bills").update({ project_id }).eq("id", data[0].bill_id);
+    if (projectError) throw new Error("تم إنشاء الفاتورة لكن تعذر ربطها بالمشروع: " + projectError.message);
+  }
   revalidatePath("/admin/purchases");
   revalidatePath("/admin/inventory");
   revalidatePath("/admin/accounting");
@@ -238,12 +248,17 @@ export async function createErpStockTransfer(formData: FormData) {
 
 export async function convertErpSalesQuoteToInvoice(formData: FormData) {
   const { supabase } = await adminContext();
+  const project_id = textValue(formData, "project_id") || null;
   const { data, error } = await supabase.rpc("erp_convert_sales_quote_to_invoice", {
     p_quote_id: textValue(formData, "quote_id"),
     p_warehouse_id: textValue(formData, "warehouse_id"),
     p_due_date: textValue(formData, "due_date") || null
   });
   if (error) throw new Error("تعذر تحويل عرض السعر إلى فاتورة: " + error.message);
+  if (data?.[0]?.invoice_id) {
+    const { error: projectError } = await supabase.from("erp_sales_invoices").update({ project_id }).eq("id", data[0].invoice_id);
+    if (projectError) throw new Error("تم إنشاء الفاتورة لكن تعذر ربطها بالمشروع: " + projectError.message);
+  }
   revalidatePath("/admin/sales");
   revalidatePath("/admin/inventory");
   revalidatePath("/admin/accounting");
@@ -252,6 +267,7 @@ export async function convertErpSalesQuoteToInvoice(formData: FormData) {
 
 export async function convertErpPurchaseOrderToBill(formData: FormData) {
   const { supabase } = await adminContext();
+  const project_id = textValue(formData, "project_id") || null;
   const { data, error } = await supabase.rpc("erp_convert_purchase_order_to_bill", {
     p_order_id: textValue(formData, "order_id"),
     p_supplier_invoice_number: textValue(formData, "supplier_invoice_number") || null,
@@ -259,6 +275,10 @@ export async function convertErpPurchaseOrderToBill(formData: FormData) {
     p_due_date: textValue(formData, "due_date") || null
   });
   if (error) throw new Error("تعذر استلام أمر الشراء وتحويله إلى فاتورة: " + error.message);
+  if (data?.[0]?.bill_id) {
+    const { error: projectError } = await supabase.from("erp_purchase_bills").update({ project_id }).eq("id", data[0].bill_id);
+    if (projectError) throw new Error("تم إنشاء الفاتورة لكن تعذر ربطها بالمشروع: " + projectError.message);
+  }
   revalidatePath("/admin/purchases");
   revalidatePath("/admin/inventory");
   revalidatePath("/admin/accounting");

@@ -1,3 +1,4 @@
+import { ErpExcelTools } from "@/components/admin/erp-excel-tools";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { createProject } from "./actions";
@@ -23,6 +24,7 @@ export default async function AdminProjectsPage() {
 
   return (
     <main className="admin-content">
+      <ErpExcelTools entity="projects" title="المشاريع" />
       <div className="admin-page-heading">
         <div><span className="eyebrow">PROJECT OPERATIONS</span><h1>إدارة المشاريع</h1><p>إنشاء المشاريع ومتابعة حالتها وتقدم التنفيذ.</p></div>
         <span className="admin-count">{projects?.length ?? 0} مشروع</span>

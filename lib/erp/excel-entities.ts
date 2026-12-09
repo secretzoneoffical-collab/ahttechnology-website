@@ -17,7 +17,7 @@ export const ERP_EXCEL_ENTITIES: Record<ExcelEntity, EntityConfig> = {
     {key:"customer_email",label:"البريد الإلكتروني للعميل",required:true},{key:"project_name",label:"اسم المشروع",required:true},{key:"description",label:"وصف المشروع"},{key:"status",label:"الحالة (planned/active/on_hold/cancelled)",required:true},{key:"progress_percent",label:"نسبة الإنجاز",required:true,type:"number"},{key:"start_date",label:"تاريخ البداية"},{key:"due_date",label:"موعد التسليم"}
   ]},
   accounts: { table:"erp_accounts", sheet:"دليل الحسابات", filename:"AHT-Accounts", unique:"account_code", fields:[
-    {key:"account_code",label:"كود الحساب",required:true},{key:"account_name",label:"اسم الحساب",required:true},{key:"account_name_en",label:"اسم الحساب بالإنجليزية"},{key:"account_type",label:"نوع الحساب (asset/liability/equity/revenue/expense)",required:true},{key:"normal_balance",label:"طبيعة الرصيد (debit/credit)",required:true},{key:"is_control",label:"حساب رقابي (true/false)",required:true,type:"boolean"}
+    {key:"account_code",label:"كود الحساب",required:true},{key:"account_name",label:"اسم الحساب",required:true},{key:"account_name_en",label:"اسم الحساب بالإنجليزية"},{key:"parent_account_code",label:"كود الحساب الأب (يجب أن يكون موجودًا مسبقًا)"},{key:"account_type",label:"نوع الحساب (asset/liability/equity/revenue/expense)",required:true},{key:"normal_balance",label:"طبيعة الرصيد (debit/credit)",required:true},{key:"is_control",label:"حساب رقابي (true/false)",required:true,type:"boolean"}
   ]}
 };
 export function entityConfig(value: string): EntityConfig | null {

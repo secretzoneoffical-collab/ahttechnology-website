@@ -73,7 +73,8 @@ export async function createErpProduct(formData: FormData) {
   const sale_price = numberValue(formData, "sale_price");
   const cost_price = numberValue(formData, "cost_price");
   const tax_rate = numberValue(formData, "tax_rate", 14);
-  const reorder_level = numberValue(formData, "reorder_level");\n  const product_type = textValue(formData, "product_type") || "goods";
+  const reorder_level = numberValue(formData, "reorder_level");
+  const product_type = textValue(formData, "product_type") || "goods";
   if (product_name.length < 2 || !["goods","service"].includes(product_type) || sale_price < 0 || cost_price < 0 || tax_rate < 0 || tax_rate > 100 || reorder_level < 0) {
     throw new Error("راجع بيانات الصنف والأسعار والضريبة.");
   }

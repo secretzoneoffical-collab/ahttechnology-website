@@ -101,7 +101,7 @@ A rollback-only database smoke test exercised:
 
 The smoke test used a transaction that was rolled back, so it did not leave test customers, suppliers, products, invoices, payments or transfers in the live database. Sequence values may have gaps because generated sequences are intentionally never reused.
 
-The last successful preview build passed TypeScript checks and production compilation. The latest service-item, document-conversion and financial-report additions are pending the current preview build.
+The latest preview build passed TypeScript checks, production compilation and generated the four ERP admin routes.
 
 ## Remaining work before calling this a full ERP
 

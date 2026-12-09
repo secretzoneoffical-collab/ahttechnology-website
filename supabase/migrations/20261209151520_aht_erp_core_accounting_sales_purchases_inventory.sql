@@ -12,7 +12,8 @@ create table private.aht_erp_sequences (
   primary key(document_type,document_year)
 );
 
-create table public.erp_accounts (\n  id uuid default gen_random_uuid() not null,
+create table public.erp_accounts (
+  id uuid default gen_random_uuid() not null,
   account_code text not null,
   account_name text not null,
   account_name_en text,
@@ -22,15 +23,21 @@ create table public.erp_accounts (\n  id uuid default gen_random_uuid() not null
   is_control boolean default false not null,
   is_active boolean default true not null,
   created_at timestamp with time zone default now() not null,
-  updated_at timestamp with time zone default now() not null\n);\nalter table public.erp_accounts enable row level security;
+  updated_at timestamp with time zone default now() not null
+);
+alter table public.erp_accounts enable row level security;
 
-create table public.erp_product_categories (\n  id uuid default gen_random_uuid() not null,
+create table public.erp_product_categories (
+  id uuid default gen_random_uuid() not null,
   category_name text not null,
   parent_id uuid,
   is_active boolean default true not null,
-  created_at timestamp with time zone default now() not null\n);\nalter table public.erp_product_categories enable row level security;
+  created_at timestamp with time zone default now() not null
+);
+alter table public.erp_product_categories enable row level security;
 
-create table public.erp_suppliers (\n  id uuid default gen_random_uuid() not null,
+create table public.erp_suppliers (
+  id uuid default gen_random_uuid() not null,
   supplier_code text not null,
   supplier_name text not null,
   company_name text,
@@ -42,17 +49,23 @@ create table public.erp_suppliers (\n  id uuid default gen_random_uuid() not nul
   notes text,
   is_active boolean default true not null,
   created_at timestamp with time zone default now() not null,
-  updated_at timestamp with time zone default now() not null\n);\nalter table public.erp_suppliers enable row level security;
+  updated_at timestamp with time zone default now() not null
+);
+alter table public.erp_suppliers enable row level security;
 
-create table public.erp_warehouses (\n  id uuid default gen_random_uuid() not null,
+create table public.erp_warehouses (
+  id uuid default gen_random_uuid() not null,
   warehouse_code text not null,
   warehouse_name text not null,
   location text,
   manager_name text,
   is_active boolean default true not null,
-  created_at timestamp with time zone default now() not null\n);\nalter table public.erp_warehouses enable row level security;
+  created_at timestamp with time zone default now() not null
+);
+alter table public.erp_warehouses enable row level security;
 
-create table public.erp_products (\n  id uuid default gen_random_uuid() not null,
+create table public.erp_products (
+  id uuid default gen_random_uuid() not null,
   product_code text not null,
   barcode text,
   product_name text not null,
@@ -67,9 +80,12 @@ create table public.erp_products (\n  id uuid default gen_random_uuid() not null
   is_active boolean default true not null,
   notes text,
   created_at timestamp with time zone default now() not null,
-  updated_at timestamp with time zone default now() not null\n);\nalter table public.erp_products enable row level security;
+  updated_at timestamp with time zone default now() not null
+);
+alter table public.erp_products enable row level security;
 
-create table public.erp_sales_invoices (\n  id uuid default gen_random_uuid() not null,
+create table public.erp_sales_invoices (
+  id uuid default gen_random_uuid() not null,
   invoice_code text not null,
   customer_id uuid not null,
   warehouse_id uuid not null,
@@ -84,18 +100,24 @@ create table public.erp_sales_invoices (\n  id uuid default gen_random_uuid() no
   journal_entry_id uuid,
   created_by uuid not null,
   posted_at timestamp with time zone,
-  created_at timestamp with time zone default now() not null\n);\nalter table public.erp_sales_invoices enable row level security;
+  created_at timestamp with time zone default now() not null
+);
+alter table public.erp_sales_invoices enable row level security;
 
-create table public.erp_sales_quote_items (\n  id uuid default gen_random_uuid() not null,
+create table public.erp_sales_quote_items (
+  id uuid default gen_random_uuid() not null,
   quote_id uuid not null,
   product_id uuid not null,
   description text not null,
   quantity numeric(14,3) not null,
   unit_price numeric(14,2) not null,
   tax_rate numeric(5,2) default 0 not null,
-  line_total numeric(14,2) not null\n);\nalter table public.erp_sales_quote_items enable row level security;
+  line_total numeric(14,2) not null
+);
+alter table public.erp_sales_quote_items enable row level security;
 
-create table public.erp_sales_quotes (\n  id uuid default gen_random_uuid() not null,
+create table public.erp_sales_quotes (
+  id uuid default gen_random_uuid() not null,
   quote_code text not null,
   customer_id uuid not null,
   quote_date date default CURRENT_DATE not null,
@@ -106,9 +128,12 @@ create table public.erp_sales_quotes (\n  id uuid default gen_random_uuid() not 
   total numeric(14,2) default 0 not null,
   notes text,
   created_by uuid not null,
-  created_at timestamp with time zone default now() not null\n);\nalter table public.erp_sales_quotes enable row level security;
+  created_at timestamp with time zone default now() not null
+);
+alter table public.erp_sales_quotes enable row level security;
 
-create table public.erp_purchase_bills (\n  id uuid default gen_random_uuid() not null,
+create table public.erp_purchase_bills (
+  id uuid default gen_random_uuid() not null,
   bill_code text not null,
   supplier_id uuid not null,
   warehouse_id uuid not null,
@@ -123,18 +148,24 @@ create table public.erp_purchase_bills (\n  id uuid default gen_random_uuid() no
   journal_entry_id uuid,
   created_by uuid not null,
   posted_at timestamp with time zone,
-  created_at timestamp with time zone default now() not null\n);\nalter table public.erp_purchase_bills enable row level security;
+  created_at timestamp with time zone default now() not null
+);
+alter table public.erp_purchase_bills enable row level security;
 
-create table public.erp_purchase_order_items (\n  id uuid default gen_random_uuid() not null,
+create table public.erp_purchase_order_items (
+  id uuid default gen_random_uuid() not null,
   order_id uuid not null,
   product_id uuid not null,
   description text not null,
   quantity numeric(14,3) not null,
   unit_cost numeric(14,2) not null,
   tax_rate numeric(5,2) default 0 not null,
-  received_quantity numeric(14,3) default 0 not null\n);\nalter table public.erp_purchase_order_items enable row level security;
+  received_quantity numeric(14,3) default 0 not null
+);
+alter table public.erp_purchase_order_items enable row level security;
 
-create table public.erp_purchase_orders (\n  id uuid default gen_random_uuid() not null,
+create table public.erp_purchase_orders (
+  id uuid default gen_random_uuid() not null,
   order_code text not null,
   supplier_id uuid not null,
   warehouse_id uuid not null,
@@ -146,9 +177,12 @@ create table public.erp_purchase_orders (\n  id uuid default gen_random_uuid() n
   total numeric(14,2) default 0 not null,
   notes text,
   created_by uuid not null,
-  created_at timestamp with time zone default now() not null\n);\nalter table public.erp_purchase_orders enable row level security;
+  created_at timestamp with time zone default now() not null
+);
+alter table public.erp_purchase_orders enable row level security;
 
-create table public.erp_sales_invoice_items (\n  id uuid default gen_random_uuid() not null,
+create table public.erp_sales_invoice_items (
+  id uuid default gen_random_uuid() not null,
   invoice_id uuid not null,
   product_id uuid not null,
   description text not null,
@@ -158,9 +192,12 @@ create table public.erp_sales_invoice_items (\n  id uuid default gen_random_uuid
   tax_rate numeric(5,2) default 0 not null,
   line_subtotal numeric(14,2) not null,
   line_tax numeric(14,2) not null,
-  line_total numeric(14,2) not null\n);\nalter table public.erp_sales_invoice_items enable row level security;
+  line_total numeric(14,2) not null
+);
+alter table public.erp_sales_invoice_items enable row level security;
 
-create table public.erp_journal_entries (\n  id uuid default gen_random_uuid() not null,
+create table public.erp_journal_entries (
+  id uuid default gen_random_uuid() not null,
   journal_code text not null,
   entry_date date default CURRENT_DATE not null,
   description text not null,
@@ -171,16 +208,22 @@ create table public.erp_journal_entries (\n  id uuid default gen_random_uuid() n
   total_credit numeric(14,2) default 0 not null,
   created_by uuid not null,
   posted_at timestamp with time zone,
-  created_at timestamp with time zone default now() not null\n);\nalter table public.erp_journal_entries enable row level security;
+  created_at timestamp with time zone default now() not null
+);
+alter table public.erp_journal_entries enable row level security;
 
-create table public.erp_journal_lines (\n  id uuid default gen_random_uuid() not null,
+create table public.erp_journal_lines (
+  id uuid default gen_random_uuid() not null,
   journal_entry_id uuid not null,
   account_id uuid not null,
   description text,
   debit numeric(14,2) default 0 not null,
-  credit numeric(14,2) default 0 not null\n);\nalter table public.erp_journal_lines enable row level security;
+  credit numeric(14,2) default 0 not null
+);
+alter table public.erp_journal_lines enable row level security;
 
-create table public.erp_purchase_bill_items (\n  id uuid default gen_random_uuid() not null,
+create table public.erp_purchase_bill_items (
+  id uuid default gen_random_uuid() not null,
   bill_id uuid not null,
   product_id uuid not null,
   description text not null,
@@ -189,9 +232,12 @@ create table public.erp_purchase_bill_items (\n  id uuid default gen_random_uuid
   tax_rate numeric(5,2) default 0 not null,
   line_subtotal numeric(14,2) not null,
   line_tax numeric(14,2) not null,
-  line_total numeric(14,2) not null\n);\nalter table public.erp_purchase_bill_items enable row level security;
+  line_total numeric(14,2) not null
+);
+alter table public.erp_purchase_bill_items enable row level security;
 
-create table public.erp_stock_movements (\n  id uuid default gen_random_uuid() not null,
+create table public.erp_stock_movements (
+  id uuid default gen_random_uuid() not null,
   product_id uuid not null,
   warehouse_id uuid not null,
   movement_type text not null,
@@ -202,9 +248,12 @@ create table public.erp_stock_movements (\n  id uuid default gen_random_uuid() n
   reference_id uuid not null,
   movement_date timestamp with time zone default now() not null,
   notes text,
-  created_by uuid not null\n);\nalter table public.erp_stock_movements enable row level security;
+  created_by uuid not null
+);
+alter table public.erp_stock_movements enable row level security;
 
-create table public.erp_cash_transactions (\n  id uuid default gen_random_uuid() not null,
+create table public.erp_cash_transactions (
+  id uuid default gen_random_uuid() not null,
   transaction_code text not null,
   transaction_type text not null,
   customer_id uuid,
@@ -215,15 +264,21 @@ create table public.erp_cash_transactions (\n  id uuid default gen_random_uuid()
   notes text,
   journal_entry_id uuid,
   created_by uuid not null,
-  created_at timestamp with time zone default now() not null\n);\nalter table public.erp_cash_transactions enable row level security;
+  created_at timestamp with time zone default now() not null
+);
+alter table public.erp_cash_transactions enable row level security;
 
-create table public.erp_stock_transfer_items (\n  id uuid default gen_random_uuid() not null,
+create table public.erp_stock_transfer_items (
+  id uuid default gen_random_uuid() not null,
   transfer_id uuid not null,
   product_id uuid not null,
   quantity numeric(14,3) not null,
-  unit_cost numeric(14,2) default 0 not null\n);\nalter table public.erp_stock_transfer_items enable row level security;
+  unit_cost numeric(14,2) default 0 not null
+);
+alter table public.erp_stock_transfer_items enable row level security;
 
-create table public.erp_stock_transfers (\n  id uuid default gen_random_uuid() not null,
+create table public.erp_stock_transfers (
+  id uuid default gen_random_uuid() not null,
   transfer_code text not null,
   source_warehouse_id uuid not null,
   destination_warehouse_id uuid not null,
@@ -231,7 +286,9 @@ create table public.erp_stock_transfers (\n  id uuid default gen_random_uuid() n
   notes text,
   status text default 'posted'::text not null,
   created_by uuid not null,
-  created_at timestamp with time zone default now() not null\n);\nalter table public.erp_stock_transfers enable row level security;
+  created_at timestamp with time zone default now() not null
+);
+alter table public.erp_stock_transfers enable row level security;
 
 alter table public.erp_accounts add constraint erp_accounts_account_code_key UNIQUE (account_code);
 alter table public.erp_accounts add constraint erp_accounts_account_name_check CHECK ((length(btrim(account_name)) > 0));

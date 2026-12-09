@@ -52,7 +52,7 @@ export async function GET(request: Request, context: Context) {
     return new NextResponse(file,{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename*=UTF-8''${cfg.filename}-Template.xlsx`,"Cache-Control":"no-store"}});
   }
   if(action!=="export") return NextResponse.json({error:"طلب غير صحيح."},{status:400});
-  const select=entity==="projects" ? "name,description,status,progress_percent,start_date,due_date,customer:customers(email)" : cfg.fields.map(f=>f.key==="category_name"?"category:erp_product_categories(category_name)":f.key).join(",");
+  const select=entity==="projects" ? "name,description,status,progress_percent,start_date,due_date,customer:customers(email)" : entity==="accounts" ? "account_code,account_name,account_name_en,account_type,normal_balance,is_control,parent:erp_accounts!erp_accounts_parent_id_fkey(account_code)" : cfg.fields.map(f=>f.key==="category_name"?"category:erp_product_categories(category_name)":f.key).join(",");
   const all:any[]=[]; const size=500;
   for(let from=0; ;from+=size){
     const {data,error}=await auth.supabase.from(cfg.table).select(select).order("created_at",{ascending:false}).range(from,from+size-1);
@@ -60,7 +60,7 @@ export async function GET(request: Request, context: Context) {
     all.push(...(data??[])); if(!data||data.length<size) break;
   }
   const headers=cfg.fields.map(f=>f.label);
-  const rows=all.map(row=>cfg.fields.map(f=>excelSafe(entity==="projects" ? ({customer_email:row.customer?.email,project_name:row.name}[f.key] ?? row[f.key]) : f.key==="category_name"?row.category?.category_name:row[f.key])));
+  const rows=all.map(row=>cfg.fields.map(f=>excelSafe(entity==="projects" ? ({customer_email:row.customer?.email,project_name:row.name}[f.key] ?? row[f.key]) : f.key==="category_name"?row.category?.category_name:f.key==="parent_account_code"?row.parent?.account_code:row[f.key])));
   const file=createXlsx(headers,rows,cfg.sheet);
   return new NextResponse(file,{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename*=UTF-8''${cfg.filename}-Export.xlsx`,"Cache-Control":"no-store"}});
 }
@@ -94,6 +94,15 @@ export async function POST(request: Request, context: Context) {
         }
       }
     }
+    if(entity==="accounts") {
+      for(const item of parsed) {
+        if(!item.raw.parent_account_code) continue;
+        if(item.raw.parent_account_code===item.raw.account_code) { item.errors.push("لا يمكن أن يكون الحساب أبًا لنفسه."); continue; }
+        const {data:parent,error}=await auth.supabase.from("erp_accounts").select("id").eq("account_code",item.raw.parent_account_code).maybeSingle();
+        if(error||!parent) item.errors.push("كود الحساب الأب غير موجود؛ استورد الحساب الأب أولًا.");
+        else (item as any).parentAccountId=parent.id;
+      }
+    }
     const uniqueField=entity==="projects" ? null : cfg.unique;
     if(uniqueField){
       const seen=new Set<string>();
@@ -115,6 +124,7 @@ export async function POST(request: Request, context: Context) {
       for(const f of cfg.fields) if(f.key!=="category_name") {
         if(f.type==="number") row[f.key]=Number(r[f.key]);
         else if(f.type==="boolean") row[f.key]=bool(r[f.key]);
+        else if(f.key==="parent_account_code") { if(r[f.key]) row.parent_id=(item as any).parentAccountId; }
         else if(r[f.key]!=="") row[f.key]=r[f.key];
       }
       if(entity==="suppliers") row.is_active=true;

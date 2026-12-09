@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { createXlsx } from "@/lib/erp/xlsx-lite";
 import { requireErpExcelAdmin } from "@/lib/erp/excel-auth";

@@ -54,7 +54,7 @@ function unzip(input: Uint8Array): Map<string, string> {
     const packed = b.subarray(dataStart, dataStart + size);
     totalUncompressed += b.readUInt32LE(p + 24);
     if (totalUncompressed > 20 * 1024 * 1024) throw new Error("محتوى ملف Excel بعد فك الضغط أكبر من الحد المسموح.");
-    if (/vbaProject\\.bin|externalLinks/i.test(name)) throw new Error("ملفات Excel التي تحتوي على ماكرو أو روابط خارجية غير مسموحة.");
+    if (/vbaProject\.bin|externalLinks/i.test(name)) throw new Error("ملفات Excel التي تحتوي على ماكرو أو روابط خارجية غير مسموحة.");
     if (name.startsWith("xl/") && (name.endsWith(".xml") || name.endsWith(".rels"))) {
       if (method !== 0 && method !== 8) throw new Error("طريقة ضغط ملف Excel غير مدعومة.");
       out.set(name, (method === 8 ? inflateRawSync(packed) : packed).toString("utf8"));
@@ -101,7 +101,7 @@ export function parseXlsx(input: Uint8Array): string[][] {
     const row: string[] = [];
     for (const cm of rm[1].matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/g)) {
       const ref = cm[1].match(/\br="([^"]+)"/)?.[1] ?? "A1", idx = columnIndex(ref), body = cm[2], type = cm[1].match(/\bt="([^"]+)"/)?.[1];
-      if (/<f(?:\\s|>)/i.test(body)) throw new Error("لا يُسمح باستيراد خلايا تحتوي على معادلات Excel.");
+      if (/<f(?:\s|>)/i.test(body)) throw new Error("لا يُسمح باستيراد خلايا تحتوي على معادلات Excel.");
       let value = "";
       if (type === "inlineStr") value = [...body.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map(x => unescapeXml(x[1])).join("");
       else { const raw = body.match(/<v>([\s\S]*?)<\/v>/)?.[1] ?? ""; value = type === "s" ? (shared[Number(raw)] ?? "") : unescapeXml(raw); }

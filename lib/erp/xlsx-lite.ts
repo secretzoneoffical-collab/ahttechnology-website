@@ -1,8 +1,6 @@
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 
 type Cell = string | number | boolean | null;
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
 
 function xml(value: unknown): string {
   return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
@@ -46,13 +44,17 @@ function unzip(input: Uint8Array): Map<string, string> {
   const b = Buffer.from(input); let eocd = -1;
   for (let i = b.length - 22; i >= Math.max(0, b.length - 65557); i--) if (b.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
   if (eocd < 0) throw new Error("ملف Excel غير صالح.");
-  const count = b.readUInt16LE(eocd + 10), start = b.readUInt32LE(eocd + 16), out = new Map<string, string>(); let p = start;
+  const count = b.readUInt16LE(eocd + 10), start = b.readUInt32LE(eocd + 16), out = new Map<string, string>(); let p = start, totalUncompressed = 0;
+  if (count > 100) throw new Error("ملف Excel يحتوي على عدد ملفات داخلي غير مسموح.");
   for (let i = 0; i < count; i++) {
     if (b.readUInt32LE(p) !== 0x02014b50) throw new Error("بنية ملف Excel غير مدعومة.");
     const method = b.readUInt16LE(p + 10), size = b.readUInt32LE(p + 20), nameLen = b.readUInt16LE(p + 28), extraLen = b.readUInt16LE(p + 30), commentLen = b.readUInt16LE(p + 32), localOffset = b.readUInt32LE(p + 42);
     const name = b.subarray(p + 46, p + 46 + nameLen).toString("utf8");
     const localName = b.readUInt16LE(localOffset + 26), localExtra = b.readUInt16LE(localOffset + 28), dataStart = localOffset + 30 + localName + localExtra;
     const packed = b.subarray(dataStart, dataStart + size);
+    totalUncompressed += b.readUInt32LE(p + 24);
+    if (totalUncompressed > 20 * 1024 * 1024) throw new Error("محتوى ملف Excel بعد فك الضغط أكبر من الحد المسموح.");
+    if (/vbaProject\\.bin|externalLinks/i.test(name)) throw new Error("ملفات Excel التي تحتوي على ماكرو أو روابط خارجية غير مسموحة.");
     if (name.startsWith("xl/") && (name.endsWith(".xml") || name.endsWith(".rels"))) {
       if (method !== 0 && method !== 8) throw new Error("طريقة ضغط ملف Excel غير مدعومة.");
       out.set(name, (method === 8 ? inflateRawSync(packed) : packed).toString("utf8"));

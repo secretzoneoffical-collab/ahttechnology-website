@@ -402,3 +402,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .erp-journal-line { display:grid; grid-template-columns:minmax(190px,1.6fr) minmax(110px,.7fr) minmax(110px,.7fr) minmax(140px,1fr) auto; gap:9px; align-items:end; padding:12px; border:1px solid var(--line); border-radius:9px; }
 @media(max-width:900px){.erp-line-row{grid-template-columns:1fr 1fr}.erp-journal-line{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.erp-form-grid,.erp-line-row,.erp-journal-line{grid-template-columns:1fr}.erp-lines-heading{align-items:flex-start;flex-direction:column}}
+
+.erp-inline-action { display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-width:220px; }
+.erp-inline-action select,.erp-inline-action input { max-width:150px; min-width:110px; padding:7px 8px; border:1px solid var(--line); border-radius:7px; background:#081321; color:#fff; font:inherit; font-size:11px; }
+.erp-inline-action button { padding:8px 10px; white-space:nowrap; cursor:pointer; }

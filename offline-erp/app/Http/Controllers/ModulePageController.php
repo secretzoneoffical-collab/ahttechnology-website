@@ -19,6 +19,9 @@ class ModulePageController extends Controller {
   'warehouses'=>['title'=>'المخازن','endpoint'=>'warehouses','fields'=>[
    ['name'=>'name','label'=>'اسم المخزن','type'=>'text','required'=>true],['name'=>'location','label'=>'الموقع','type'=>'text'],['name'=>'is_active','label'=>'نشط','type'=>'checkbox','default'=>true]
   ],'columns'=>['code'=>'الكود','name'=>'المخزن','location'=>'الموقع','is_active'=>'نشط']],
+  'accounts'=>['title'=>'دليل الحسابات','endpoint'=>'accounts','fields'=>[
+   ['name'=>'code','label'=>'كود الحساب','type'=>'text','required'=>true],['name'=>'name','label'=>'اسم الحساب','type'=>'text','required'=>true],['name'=>'account_type','label'=>'نوع الحساب','type'=>'select','required'=>true,'options'=>['asset'=>'أصول','liability'=>'التزامات','equity'=>'حقوق ملكية','revenue'=>'إيرادات','expense'=>'مصروفات'],'default'=>'asset'],['name'=>'parent_id','label'=>'رقم الحساب الرئيسي (اختياري)','type'=>'number','min'=>'1'],['name'=>'is_control','label'=>'حساب رقابي','type'=>'checkbox'],['name'=>'is_active','label'=>'نشط','type'=>'checkbox','default'=>true]
+  ],'columns'=>['code'=>'الكود','name'=>'الحساب','account_type'=>'النوع','parent_id'=>'الحساب الرئيسي','is_control'=>'رقابي','is_active'=>'نشط']],
  ];
  public function show(string $module):View {
   abort_unless(isset(self::MODULES[$module]),404);

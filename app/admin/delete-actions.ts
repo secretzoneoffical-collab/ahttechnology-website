@@ -63,7 +63,8 @@ export async function deleteProjectChildRecord(formData: FormData) {
   if (kind === "task" || kind === "stage" || kind === "update" || kind === "team") {
     const table = kind === "task" ? "project_tasks" : kind === "stage" ? "project_stages" : kind === "update" ? "project_updates" : "project_team";
     const key = kind === "team" ? "user_id" : "id";
-    const { error } = await supabase.from(table).delete().eq(key, recordId).eq("project_id", projectId);
+    const db = supabase as any;
+    const { error } = await db.from(table).delete().eq(key, recordId).eq("project_id", projectId);
     if (error) throw new Error("تعذر حذف السجل المرتبط بالمشروع.");
   } else if (kind === "file") {
     const { data: file } = await supabase.from("project_files").select("storage_path").eq("id", recordId).eq("project_id", projectId).maybeSingle();

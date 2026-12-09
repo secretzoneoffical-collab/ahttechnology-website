@@ -13,7 +13,7 @@ export function ErpDocumentForm({
   parties: { id: string; label: string }[];
   warehouses: { id: string; label: string }[];
   products: Option[];
-  projects?: { id: string; label: string }[];
+  projects?: { id: string; label: string; customer_id?: string }[];
   action: (formData: FormData) => void | Promise<void>;
 }) {
   const [items, setItems] = useState<Item[]>([{ product_id: "", quantity: "1", price: "" }]);
@@ -48,7 +48,7 @@ export function ErpDocumentForm({
         {(isQuote || isOrder) && <label>{isQuote ? "صالح حتى" : "تاريخ التوريد المتوقع"}<input type="date" name={isQuote ? "valid_until" : "expected_date"} /></label>}
         {(mode === "sale" || mode === "purchase") && <label>تاريخ الاستحقاق<input type="date" name="due_date" /></label>}
         {(mode === "sale" || mode === "purchase") && <label>المشروع (اختياري)
-          <select name="project_id" defaultValue=""><option value="">بدون مشروع</option>{projects.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
+          <select name="project_id" defaultValue=""><option value="">بدون مشروع</option>{projects.filter(p => !isSale || p.customer_id === party).map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
         </label>}
         {mode === "purchase" && <label>رقم فاتورة المورد<input name="supplier_invoice_number" maxLength={80} /></label>}
       </div>

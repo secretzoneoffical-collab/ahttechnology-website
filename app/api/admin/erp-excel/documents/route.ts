@@ -26,10 +26,10 @@ async function prepareDraftImport(auth:any,type:string,file:File) {
   if(!r.some(Boolean)) return;
   const ref=(r[0]||"").toUpperCase(), errors:string[]=[];
   if(!safeRef(ref)) errors.push("مرجع الاستيراد مطلوب ويقبل الحروف الإنجليزية والأرقام والنقطة والشرطة فقط.");
-  const party=type==="sales-quotes"?r[1]:r[1], warehouse=type==="purchase-orders"?r[2]:"";
+  const party=r[1], warehouse=type==="purchase-orders"?r[2]:"";
   const productCode=type==="sales-quotes"?r[2]:r[3], qty=Number(type==="sales-quotes"?r[3]:r[4]), price=Number(type==="sales-quotes"?r[4]:r[5]);
   const date=type==="sales-quotes"?r[5]:r[6], due=type==="sales-quotes"?r[6]:r[7], notes=type==="sales-quotes"?r[7]:r[8];
-  if(!party) errors.push(type==="sales-quotes"?"بريد العميل مطلوب.":"كود المورد مطلوب.");
+  if(!party) errors.push(type==="sales-quotes"?"كود العميل مطلوب.":"كود المورد مطلوب.");
   if(type==="purchase-orders"&&!warehouse) errors.push("كود المخزن مطلوب.");
   if(!productCode) errors.push("كود الصنف مطلوب.");
   if(!Number.isFinite(qty)||qty<=0) errors.push("الكمية يجب أن تكون أكبر من صفر.");
@@ -56,7 +56,7 @@ async function prepareDraftImport(auth:any,type:string,file:File) {
   const warehouseCodes=[...new Set([...groups.values()].map(g=>g.warehouse))];const {data:warehouses,error:warehouseError}=await auth.supabase.from("erp_warehouses").select("id,warehouse_code").in("warehouse_code",warehouseCodes).eq("is_active",true);if(warehouseError)throw new Error("تعذر التحقق من المخازن.");for(const w of warehouses??[])warehouseMap.set(w.warehouse_code,w);
  }
  for(const group of groups.values()){
-  if(type==="sales-quotes"){const found=partyMap.get(group.party)??[];if(found.length!==1)group.errors.push(found.length?"بريد العميل غير فريد.":"العميل غير موجود.");}
+  if(type==="sales-quotes"){const found=partyMap.get(group.party)??[];if(found.length!==1)group.errors.push(found.length?"كود العميل غير فريد.":"العميل غير موجود.");}
   else {if(!partyMap.has(group.party))group.errors.push("المورد غير موجود أو كوده غير صحيح.");if(!warehouseMap.has(group.warehouse))group.errors.push("المخزن غير موجود أو غير نشط.");}
   const marker=`[AHT-EXCEL:${type.toUpperCase()}:${group.ref}]`;
   const table=type==="sales-quotes"?"erp_sales_quotes":"erp_purchase_orders";

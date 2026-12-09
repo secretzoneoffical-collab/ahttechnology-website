@@ -13,7 +13,7 @@ function parseRows(rows: string[][]) {
   const data = rows.slice(1).map((cells, index) => {
     const raw: Record<string,string> = {}; keys.forEach((key, i) => raw[key] = normalize(cells[i] ?? ""));
     const type = raw.customer_type === "شركة" ? "company" : raw.customer_type === "فرد" ? "individual" : raw.customer_type;
-    const row = { customer_type: type, full_name: raw.full_name, company_name: raw.company_name || null, email: raw.email.toLowerCase() || null, phone: raw.phone, alternate_phone: raw.alternate_phone || null, tax_number: raw.tax_number || null, address: raw.address || null, notes: raw.notes || null, status: "prospect", source: "excel_import" };
+    const row = { customer_type: type, full_name: raw.full_name, company_name: raw.company_name || null, email: raw.email.toLowerCase() || null, phone: raw.phone, alternate_phone: raw.alternate_phone || null, tax_number: raw.tax_number || null, address: raw.address || null, notes: raw.notes || null, status: "prospect", source: "manual" };
     const errors: string[] = [];
     if (!["individual","company"].includes(type)) errors.push("نوع العميل يجب أن يكون فرد أو شركة.");
     if (row.full_name.length < 2 || row.full_name.length > 160) errors.push("اسم العميل مطلوب (2 إلى 160 حرفًا).");

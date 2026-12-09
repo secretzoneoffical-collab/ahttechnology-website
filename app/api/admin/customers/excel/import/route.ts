@@ -4,7 +4,7 @@ import { requireErpExcelAdmin } from "@/lib/erp/excel-auth";
 
 export const runtime = "nodejs";
 const keys = ["customer_type","full_name","company_name","email","phone","alternate_phone","tax_number","address","notes"];
-const headers = ["نوع العميل","اسم العميل","اسم الشركة","البريد الإلكتروني","الهاتف","الهاتف البديل","الرقم الضريبي","العنوان","ملاحظات"];
+const headers = ["نوع العميل (فرد أو شركة) — مطلوب","اسم العميل — مطلوب","اسم الشركة — مطلوب للشركات فقط","البريد الإلكتروني — اختياري","الهاتف — مطلوب","الهاتف البديل — اختياري","الرقم الضريبي — اختياري","العنوان — اختياري","ملاحظات — اختياري"];
 function normalize(value: string) { return String(value ?? "").trim(); }
 function parseRows(rows: string[][]) {
   const header = rows[0]?.map(normalize);

@@ -103,6 +103,20 @@ export async function POST(request: Request, context: Context) {
         else (item as any).parentAccountId=parent.id;
       }
     }
+    if(entity==="products") {
+      const seenNames=new Set<string>();
+      for(const item of parsed) if(!item.raw.barcode) {
+        const key=item.raw.product_name.toLowerCase()+"|"+item.raw.product_type;
+        if(seenNames.has(key)) item.errors.push("الصنف بدون باركود مكرر داخل الملف.");
+        seenNames.add(key);
+      }
+      const names=[...new Set(parsed.filter(x=>!x.raw.barcode).map(x=>x.raw.product_name))];
+      if(names.length) {
+        const {data:existing,error}=await auth.supabase.from("erp_products").select("product_name,product_type,barcode").in("product_name",names);
+        if(error) return NextResponse.json({error:"تعذر فحص تكرار الأصناف."},{status:500});
+        for(const item of parsed) if(!item.raw.barcode && (existing??[]).some((p:any)=>p.product_name.toLowerCase()===item.raw.product_name.toLowerCase()&&p.product_type===item.raw.product_type&&!p.barcode)) item.errors.push("يوجد صنف بنفس الاسم والنوع دون باركود بالفعل.");
+      }
+    }
     const uniqueField=entity==="projects" ? null : cfg.unique;
     if(uniqueField){
       const seen=new Set<string>();

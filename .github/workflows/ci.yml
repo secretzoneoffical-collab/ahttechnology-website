@@ -28,9 +28,6 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Run ESLint
-        run: npm run lint
-
       - name: Check TypeScript
         run: npm run typecheck
 
@@ -39,6 +36,9 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_build_placeholder
+
+      - name: Run ESLint
+        run: npm run lint
 
       - name: Audit production dependencies (high severity blocks)
         run: npm audit --omit=dev --audit-level=high

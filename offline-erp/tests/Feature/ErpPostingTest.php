@@ -50,7 +50,7 @@ class ErpPostingTest extends TestCase {
   $this->assertEquals(6.0,$sourceQty);$this->assertEquals(4.0,$targetQty);
  }
  public function test_stock_increase_adjustment_creates_inventory_journal():void {
-  $user=$this->user();$this->account('1400','المخزون','asset');$this->account('4900','أرباح فروقات المخزون','revenue');$this->account('5900','خسائر فروقات المخزون','expense');
+  $user=$this->user();$this->account('1400','المخزون','asset');
   $product=$this->product();$warehouse=$this->warehouse('Adjustment WH');
   $this->actingAs($user)->postJson('/api/stock-adjustments',[
    'warehouse_id'=>$warehouse->id,'adjustment_date'=>today()->toDateString(),'direction'=>'increase','reason'=>'رصيد افتتاحي',

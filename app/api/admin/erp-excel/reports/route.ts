@@ -22,8 +22,6 @@ export async function GET(request:Request){
   return new NextResponse(file,{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":"attachment; filename*=UTF-8''AHT-Cash-Transactions.xlsx","Cache-Control":"no-store"}});
  }
  const cfg=reports[key];if(!cfg)return NextResponse.json({error:"التقرير غير مدعوم."},{status:404});
- const auth=await requireErpExcelAdmin();if("error" in auth)return NextResponse.json({error:auth.error},{status:auth.status});
- const key=new URL(request.url).searchParams.get("report")||"",cfg=reports[key];if(!cfg)return NextResponse.json({error:"التقرير غير مدعوم."},{status:404});
  const all:any[]=[];const size=500;
  for(let from=0;;from+=size){const {data,error}=await auth.supabase.from(cfg.table).select(cfg.columns.map(x=>x[0]).join(",")).order(cfg.order).range(from,from+size-1);if(error)return NextResponse.json({error:"تعذر تصدير التقرير."},{status:500});all.push(...(data??[]));if(!data||data.length<size)break;}
  const rows:Cell[][]=all.map(r=>cfg.columns.map(([key])=>{const v=r[key];return typeof v==="string"&&/^[=+@-]/.test(v)?"'"+v:v??"";}));

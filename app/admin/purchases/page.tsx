@@ -1,3 +1,4 @@
+import { ErpDocumentExports } from "@/components/admin/erp-document-exports";
 import { ErpExcelTools } from "@/components/admin/erp-excel-tools";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { ErpDocumentForm } from "@/components/erp-document-form";
@@ -24,6 +25,7 @@ export default async function PurchasesPage({searchParams}:{searchParams:Promise
   return <main className="admin-content" dir="rtl">
     <ErpExcelTools entity="suppliers" title="الموردون" />
 
+    <ErpDocumentExports area="purchases" />
     <div className="admin-page-heading"><div><span className="eyebrow">PURCHASING MANAGEMENT</span><h1>المشتريات</h1><p>إدارة الموردين وأوامر الشراء وفواتير الموردين واستلام الأصناف.</p></div><span className="admin-count">{bills?.length??0} فاتورة شراء</span></div>
     {params.created&&<p className="auth-success">تم ترحيل فاتورة الشراء بنجاح: {params.created}</p>}
     {params.order&&<p className="auth-success">تم إنشاء أمر الشراء: {params.order}</p>}

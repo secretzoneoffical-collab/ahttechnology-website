@@ -504,3 +504,393 @@ insert into public.erp_accounts(account_code,account_name,account_name_en,accoun
 ('4101','إيرادات المبيعات','Sales Revenue','revenue','credit','false'),
 ('5101','تكلفة البضاعة المباعة','Cost of Goods Sold','expense','debit','false'),
 ('6101','مصروفات تشغيلية','Operating Expenses','expense','debit','false') on conflict(account_code) do nothing;
+
+CREATE OR REPLACE FUNCTION private.next_aht_erp_code(p_type text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_year integer:=extract(year from now())::integer; v_number bigint; v_prefix text;
+begin
+ v_prefix:=case p_type when 'account' then 'ACC' when 'supplier' then 'SUP' when 'product' then 'ITM' when 'warehouse' then 'WH'
+ when 'quote' then 'QUO' when 'sale' then 'SAL' when 'purchase_order' then 'PO' when 'purchase' then 'PUR'
+ when 'journal' then 'JRN' when 'receipt' then 'RCV' when 'payment' then 'PAY' when 'transfer' then 'TRF' else null end;
+ if v_prefix is null then raise exception 'Unsupported ERP code type'; end if;
+ insert into private.aht_erp_sequences(document_type,document_year,last_value) values(p_type,v_year,1)
+ on conflict(document_type,document_year) do update set last_value=private.aht_erp_sequences.last_value+1 returning last_value into v_number;
+ return 'AHT-'||v_prefix||'-'||v_year::text||'-'||lpad(v_number::text,5,'0');
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION private.assign_aht_erp_code()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  new := jsonb_populate_record(new, jsonb_build_object(tg_argv[0], private.next_aht_erp_code(tg_argv[1])));
+  return new;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION private.assign_cash_transaction_code()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+ new:=jsonb_populate_record(new,jsonb_build_object('transaction_code',private.next_aht_erp_code(case when new.transaction_type='receipt' then 'receipt' else 'payment' end)));
+ return new;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.erp_post_sales_invoice(p_customer_id uuid, p_warehouse_id uuid, p_invoice_date date, p_due_date date, p_notes text, p_items jsonb)
+ RETURNS TABLE(invoice_id uuid, invoice_code text, journal_code text, invoice_total numeric)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+ v_user uuid:=auth.uid(); v_invoice_id uuid; v_invoice_code text; v_journal_id uuid; v_journal_code text; v_item jsonb; v_product public.erp_products%rowtype;
+ v_qty numeric(14,3); v_price numeric(14,2); v_tax_rate numeric(5,2); v_subtotal numeric(14,2):=0; v_tax numeric(14,2):=0; v_cost numeric(14,2):=0;
+ v_available numeric(14,3); v_line_subtotal numeric(14,2); v_line_tax numeric(14,2); v_line_cost numeric(14,2); v_total numeric(14,2);
+ v_ar uuid; v_revenue uuid; v_vat uuid; v_inventory uuid; v_cogs uuid; v_line_id uuid;
+begin
+ if v_user is null or not private.is_admin() then raise exception 'Administrator access required'; end if;
+ if jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items)=0 then raise exception 'At least one invoice item is required'; end if;
+ if not exists(select 1 from public.customers where id=p_customer_id) then raise exception 'Customer not found'; end if;
+ if not exists(select 1 from public.erp_warehouses where id=p_warehouse_id and is_active) then raise exception 'Active warehouse not found'; end if;
+ insert into public.erp_sales_invoices as si(customer_id,warehouse_id,invoice_date,due_date,notes,created_by)
+ values(p_customer_id,p_warehouse_id,coalesce(p_invoice_date,current_date),p_due_date,nullif(btrim(p_notes),''),v_user)
+ returning si.id,si.invoice_code into v_invoice_id,v_invoice_code;
+ for v_item in select value from jsonb_array_elements(p_items) loop
+  select * into v_product from public.erp_products where id=(v_item->>'product_id')::uuid and is_active for update;
+  if not found then raise exception 'Product not found or inactive'; end if;
+  v_qty:=(v_item->>'quantity')::numeric; if v_qty<=0 then raise exception 'Quantity must be greater than zero'; end if;
+  v_price:=coalesce(nullif(v_item->>'unit_price','')::numeric,v_product.sale_price);
+  v_tax_rate:=case when v_product.is_taxable then v_product.tax_rate else 0 end;
+  if v_product.product_type='goods' then
+   v_available:=coalesce((select sum(quantity_in-quantity_out) from public.erp_stock_movements where product_id=v_product.id and warehouse_id=p_warehouse_id),0);
+   if v_available<v_qty then raise exception 'Insufficient stock for product % (available %, requested %)',v_product.product_name,v_available,v_qty; end if;
+   v_line_cost:=round(v_qty*v_product.cost_price,2);
+  else
+   v_line_cost:=0;
+  end if;
+  v_line_subtotal:=round(v_qty*v_price,2); v_line_tax:=round(v_line_subtotal*v_tax_rate/100,2);
+  insert into public.erp_sales_invoice_items(invoice_id,product_id,description,quantity,unit_price,cost_price,tax_rate,line_subtotal,line_tax,line_total)
+  values(v_invoice_id,v_product.id,v_product.product_name,v_qty,v_price,case when v_product.product_type='goods' then v_product.cost_price else 0 end,v_tax_rate,v_line_subtotal,v_line_tax,v_line_subtotal+v_line_tax)
+  returning id into v_line_id;
+  if v_product.product_type='goods' then
+   insert into public.erp_stock_movements(product_id,warehouse_id,movement_type,quantity_out,unit_cost,reference_type,reference_id,created_by,notes)
+   values(v_product.id,p_warehouse_id,'sale_out',v_qty,v_product.cost_price,'sales_invoice_line',v_line_id,v_user,v_invoice_code);
+  end if;
+  v_subtotal:=v_subtotal+v_line_subtotal; v_tax:=v_tax+v_line_tax; v_cost:=v_cost+v_line_cost;
+ end loop;
+ v_total:=v_subtotal+v_tax;
+ select id into v_ar from public.erp_accounts where account_code='1103';
+ select id into v_revenue from public.erp_accounts where account_code='4101';
+ select id into v_vat from public.erp_accounts where account_code='2201';
+ select id into v_inventory from public.erp_accounts where account_code='1201';
+ select id into v_cogs from public.erp_accounts where account_code='5101';
+ if v_ar is null or v_revenue is null or v_vat is null or v_inventory is null or v_cogs is null then raise exception 'Default chart of accounts is incomplete'; end if;
+ insert into public.erp_journal_entries as je(entry_date,description,source_type,source_id,status,total_debit,total_credit,created_by,posted_at)
+ values(coalesce(p_invoice_date,current_date),'Sales invoice '||v_invoice_code,'sales_invoice',v_invoice_id,'posted',v_total+v_cost,v_total+v_cost,v_user,now())
+ returning je.id,je.journal_code into v_journal_id,v_journal_code;
+ insert into public.erp_journal_lines(journal_entry_id,account_id,description,debit,credit) values
+ (v_journal_id,v_ar,'Customer receivable',v_total,0),(v_journal_id,v_revenue,'Sales revenue',0,v_subtotal);
+ if v_tax>0 then insert into public.erp_journal_lines(journal_entry_id,account_id,description,debit,credit) values(v_journal_id,v_vat,'Output VAT',0,v_tax); end if;
+ if v_cost>0 then insert into public.erp_journal_lines(journal_entry_id,account_id,description,debit,credit) values
+ (v_journal_id,v_cogs,'Cost of goods sold',v_cost,0),(v_journal_id,v_inventory,'Inventory reduction',0,v_cost); end if;
+ update public.erp_sales_invoices set status='posted',subtotal=v_subtotal,tax_total=v_tax,total=v_total,cost_total=v_cost,journal_entry_id=v_journal_id,posted_at=now() where id=v_invoice_id;
+ return query select v_invoice_id,v_invoice_code,v_journal_code,v_total;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.erp_post_purchase_bill(p_supplier_id uuid, p_warehouse_id uuid, p_supplier_invoice_number text, p_bill_date date, p_due_date date, p_notes text, p_items jsonb)
+ RETURNS TABLE(bill_id uuid, bill_code text, journal_code text, bill_total numeric)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+ v_user uuid:=auth.uid(); v_bill_id uuid; v_bill_code text; v_journal_id uuid; v_journal_code text; v_item jsonb; v_product public.erp_products%rowtype;
+ v_qty numeric(14,3); v_cost numeric(14,2); v_tax_rate numeric(5,2); v_subtotal numeric(14,2):=0; v_tax numeric(14,2):=0;
+ v_line_subtotal numeric(14,2); v_line_tax numeric(14,2); v_total numeric(14,2); v_inventory uuid; v_input_vat uuid; v_ap uuid; v_line_id uuid;
+begin
+ if v_user is null or not private.is_admin() then raise exception 'Administrator access required'; end if;
+ if jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items)=0 then raise exception 'At least one purchase item is required'; end if;
+ if not exists(select 1 from public.erp_suppliers where id=p_supplier_id and is_active) then raise exception 'Active supplier not found'; end if;
+ if not exists(select 1 from public.erp_warehouses where id=p_warehouse_id and is_active) then raise exception 'Active warehouse not found'; end if;
+ insert into public.erp_purchase_bills as pb(supplier_id,warehouse_id,supplier_invoice_number,bill_date,due_date,notes,created_by)
+ values(p_supplier_id,p_warehouse_id,nullif(btrim(p_supplier_invoice_number),''),coalesce(p_bill_date,current_date),p_due_date,nullif(btrim(p_notes),''),v_user)
+ returning pb.id,pb.bill_code into v_bill_id,v_bill_code;
+ for v_item in select value from jsonb_array_elements(p_items) loop
+  select * into v_product from public.erp_products where id=(v_item->>'product_id')::uuid and is_active and product_type='goods' for update;
+  if not found then raise exception 'Product not found or not a stock item'; end if;
+  v_qty:=(v_item->>'quantity')::numeric; if v_qty<=0 then raise exception 'Quantity must be greater than zero'; end if;
+  v_cost:=coalesce(nullif(v_item->>'unit_cost','')::numeric,v_product.cost_price); v_tax_rate:=case when v_product.is_taxable then v_product.tax_rate else 0 end;
+  v_line_subtotal:=round(v_qty*v_cost,2); v_line_tax:=round(v_line_subtotal*v_tax_rate/100,2);
+  insert into public.erp_purchase_bill_items(bill_id,product_id,description,quantity,unit_cost,tax_rate,line_subtotal,line_tax,line_total)
+  values(v_bill_id,v_product.id,v_product.product_name,v_qty,v_cost,v_tax_rate,v_line_subtotal,v_line_tax,v_line_subtotal+v_line_tax) returning id into v_line_id;
+  insert into public.erp_stock_movements(product_id,warehouse_id,movement_type,quantity_in,unit_cost,reference_type,reference_id,created_by,notes)
+  values(v_product.id,p_warehouse_id,'purchase_in',v_qty,v_cost,'purchase_bill_line',v_line_id,v_user,v_bill_code);
+  update public.erp_products set cost_price=v_cost,updated_at=now() where id=v_product.id;
+  v_subtotal:=v_subtotal+v_line_subtotal; v_tax:=v_tax+v_line_tax;
+ end loop;
+ v_total:=v_subtotal+v_tax;
+ select id into v_inventory from public.erp_accounts where account_code='1201';
+ select id into v_input_vat from public.erp_accounts where account_code='2202';
+ select id into v_ap from public.erp_accounts where account_code='2101';
+ if v_inventory is null or v_input_vat is null or v_ap is null then raise exception 'Default chart of accounts is incomplete'; end if;
+ insert into public.erp_journal_entries as je(entry_date,description,source_type,source_id,status,total_debit,total_credit,created_by,posted_at)
+ values(coalesce(p_bill_date,current_date),'Purchase bill '||v_bill_code,'purchase_bill',v_bill_id,'posted',v_total,v_total,v_user,now())
+ returning je.id,je.journal_code into v_journal_id,v_journal_code;
+ insert into public.erp_journal_lines(journal_entry_id,account_id,description,debit,credit) values
+ (v_journal_id,v_inventory,'Inventory purchase',v_subtotal,0),(v_journal_id,v_ap,'Supplier payable',0,v_total);
+ if v_tax>0 then insert into public.erp_journal_lines(journal_entry_id,account_id,description,debit,credit) values(v_journal_id,v_input_vat,'Input VAT',v_tax,0); end if;
+ update public.erp_purchase_bills set status='posted',subtotal=v_subtotal,tax_total=v_tax,total=v_total,journal_entry_id=v_journal_id,posted_at=now() where id=v_bill_id;
+ return query select v_bill_id,v_bill_code,v_journal_code,v_total;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.erp_create_sales_quote(p_customer_id uuid, p_quote_date date, p_valid_until date, p_notes text, p_items jsonb)
+ RETURNS TABLE(quote_id uuid, quote_code text, quote_total numeric)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_user uuid:=auth.uid(); v_id uuid; v_code text; v_item jsonb; v_product public.erp_products%rowtype; v_qty numeric(14,3); v_price numeric(14,2); v_tax_rate numeric(5,2); v_sub numeric(14,2); v_tax numeric(14,2); v_subtotal numeric(14,2):=0; v_tax_total numeric(14,2):=0;
+begin
+  if v_user is null or not private.is_admin() then raise exception 'Administrator access required'; end if;
+  if not exists(select 1 from public.customers where id=p_customer_id) then raise exception 'Customer not found'; end if;
+  if jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items)=0 then raise exception 'At least one quote item is required'; end if;
+  insert into public.erp_sales_quotes as sq(customer_id,quote_date,valid_until,notes,created_by) values(p_customer_id,coalesce(p_quote_date,current_date),p_valid_until,nullif(btrim(p_notes),''),v_user) returning sq.id,sq.quote_code into v_id,v_code;
+  for v_item in select value from jsonb_array_elements(p_items) loop
+    select * into v_product from public.erp_products where id=(v_item->>'product_id')::uuid and is_active;
+    if not found then raise exception 'Product not found'; end if;
+    v_qty:=(v_item->>'quantity')::numeric; v_price:=coalesce(nullif(v_item->>'unit_price','')::numeric,v_product.sale_price);
+    if v_qty<=0 or v_price<0 then raise exception 'Invalid quote quantity or price'; end if;
+    v_tax_rate:=case when v_product.is_taxable then v_product.tax_rate else 0 end; v_sub:=round(v_qty*v_price,2); v_tax:=round(v_sub*v_tax_rate/100,2);
+    insert into public.erp_sales_quote_items(quote_id,product_id,description,quantity,unit_price,tax_rate,line_total) values(v_id,v_product.id,v_product.product_name,v_qty,v_price,v_tax_rate,v_sub+v_tax);
+    v_subtotal:=v_subtotal+v_sub; v_tax_total:=v_tax_total+v_tax;
+  end loop;
+  update public.erp_sales_quotes set subtotal=v_subtotal,tax_total=v_tax_total,total=v_subtotal+v_tax_total where id=v_id;
+  return query select v_id,v_code,v_subtotal+v_tax_total;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.erp_create_purchase_order(p_supplier_id uuid, p_warehouse_id uuid, p_order_date date, p_expected_date date, p_notes text, p_items jsonb)
+ RETURNS TABLE(order_id uuid, order_code text, order_total numeric)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_user uuid:=auth.uid(); v_id uuid; v_code text; v_item jsonb; v_product public.erp_products%rowtype; v_qty numeric(14,3); v_cost numeric(14,2); v_tax_rate numeric(5,2); v_sub numeric(14,2); v_tax numeric(14,2); v_subtotal numeric(14,2):=0; v_tax_total numeric(14,2):=0;
+begin
+  if v_user is null or not private.is_admin() then raise exception 'Administrator access required'; end if;
+  if not exists(select 1 from public.erp_suppliers where id=p_supplier_id and is_active) then raise exception 'Supplier not found'; end if;
+  if not exists(select 1 from public.erp_warehouses where id=p_warehouse_id and is_active) then raise exception 'Warehouse not found'; end if;
+  if jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items)=0 then raise exception 'At least one order item is required'; end if;
+  insert into public.erp_purchase_orders as po(supplier_id,warehouse_id,order_date,expected_date,notes,created_by) values(p_supplier_id,p_warehouse_id,coalesce(p_order_date,current_date),p_expected_date,nullif(btrim(p_notes),''),v_user) returning po.id,po.order_code into v_id,v_code;
+  for v_item in select value from jsonb_array_elements(p_items) loop
+    select * into v_product from public.erp_products where id=(v_item->>'product_id')::uuid and is_active and product_type='goods';
+    if not found then raise exception 'Product not found or not a stock item'; end if;
+    v_qty:=(v_item->>'quantity')::numeric; v_cost:=coalesce(nullif(v_item->>'unit_cost','')::numeric,v_product.cost_price);
+    if v_qty<=0 or v_cost<0 then raise exception 'Invalid order quantity or cost'; end if;
+    v_tax_rate:=case when v_product.is_taxable then v_product.tax_rate else 0 end; v_sub:=round(v_qty*v_cost,2); v_tax:=round(v_sub*v_tax_rate/100,2);
+    insert into public.erp_purchase_order_items(order_id,product_id,description,quantity,unit_cost,tax_rate) values(v_id,v_product.id,v_product.product_name,v_qty,v_cost,v_tax_rate);
+    v_subtotal:=v_subtotal+v_sub; v_tax_total:=v_tax_total+v_tax;
+  end loop;
+  update public.erp_purchase_orders set subtotal=v_subtotal,tax_total=v_tax_total,total=v_subtotal+v_tax_total where id=v_id;
+  return query select v_id,v_code,v_subtotal+v_tax_total;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.erp_create_manual_journal(p_entry_date date, p_description text, p_lines jsonb)
+ RETURNS TABLE(journal_id uuid, journal_code text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_user uuid:=auth.uid(); v_id uuid; v_code text; v_line jsonb; v_account uuid; v_debit numeric(14,2):=0; v_credit numeric(14,2):=0; v_d numeric(14,2); v_c numeric(14,2);
+begin
+  if v_user is null or not private.is_admin() then raise exception 'Administrator access required'; end if;
+  if length(btrim(coalesce(p_description,'')))<3 then raise exception 'Journal description is required'; end if;
+  if jsonb_typeof(p_lines)<>'array' or jsonb_array_length(p_lines)<2 or jsonb_array_length(p_lines)>100 then raise exception 'Journal needs between 2 and 100 lines'; end if;
+  for v_line in select value from jsonb_array_elements(p_lines) loop
+    v_account:=(v_line->>'account_id')::uuid; v_d:=coalesce((v_line->>'debit')::numeric,0); v_c:=coalesce((v_line->>'credit')::numeric,0);
+    if not exists(select 1 from public.erp_accounts where id=v_account and is_active) then raise exception 'Invalid or inactive account'; end if;
+    if v_d<0 or v_c<0 or ((v_d>0)=(v_c>0)) then raise exception 'Each journal line must contain either debit or credit'; end if;
+    v_debit:=v_debit+v_d; v_credit:=v_credit+v_c;
+  end loop;
+  if v_debit<=0 or round(v_debit,2)<>round(v_credit,2) then raise exception 'Journal is not balanced'; end if;
+  insert into public.erp_journal_entries as je(entry_date,description,status,total_debit,total_credit,created_by,posted_at) values(coalesce(p_entry_date,current_date),btrim(p_description),'posted',v_debit,v_credit,v_user,now()) returning je.id,je.journal_code into v_id,v_code;
+  for v_line in select value from jsonb_array_elements(p_lines) loop
+    insert into public.erp_journal_lines(journal_entry_id,account_id,description,debit,credit) values(v_id,(v_line->>'account_id')::uuid,nullif(btrim(v_line->>'description'),''),coalesce((v_line->>'debit')::numeric,0),coalesce((v_line->>'credit')::numeric,0));
+  end loop;
+  return query select v_id,v_code;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.erp_post_cash_transaction(p_type text, p_party_id uuid, p_cash_account_id uuid, p_date date, p_amount numeric, p_notes text)
+ RETURNS TABLE(transaction_id uuid, transaction_code text, journal_code text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_user uuid:=auth.uid(); v_id uuid; v_code text; v_journal_id uuid; v_journal_code text; v_control uuid; v_cash uuid; v_outstanding numeric(14,2);
+begin
+ if v_user is null or not private.is_admin() then raise exception 'Administrator access required'; end if;
+ if p_amount is null or p_amount<=0 then raise exception 'Amount must be greater than zero'; end if;
+ select id into v_cash from public.erp_accounts where id=p_cash_account_id and account_code in ('1101','1102') and is_active;
+ if v_cash is null then raise exception 'Select an active cash or bank account'; end if;
+ if p_type='receipt' then
+  if not exists(select 1 from public.customers where id=p_party_id) then raise exception 'Customer not found'; end if;
+  select id into v_control from public.erp_accounts where account_code='1103';
+  select coalesce(sum(total),0)-coalesce((select sum(amount) from public.erp_cash_transactions where customer_id=p_party_id and transaction_type='receipt'),0)
+   into v_outstanding from public.erp_sales_invoices where customer_id=p_party_id and status='posted';
+  if p_amount>v_outstanding then raise exception 'Receipt exceeds customer outstanding balance (%).',v_outstanding; end if;
+  insert into public.erp_cash_transactions as ct(transaction_type,customer_id,cash_account_id,transaction_date,amount,notes,created_by)
+  values('receipt',p_party_id,v_cash,coalesce(p_date,current_date),p_amount,nullif(btrim(p_notes),''),v_user)
+  returning ct.id,ct.transaction_code into v_id,v_code;
+ elsif p_type='payment' then
+  if not exists(select 1 from public.erp_suppliers where id=p_party_id) then raise exception 'Supplier not found'; end if;
+  select id into v_control from public.erp_accounts where account_code='2101';
+  select coalesce(sum(total),0)-coalesce((select sum(amount) from public.erp_cash_transactions where supplier_id=p_party_id and transaction_type='payment'),0)
+   into v_outstanding from public.erp_purchase_bills where supplier_id=p_party_id and status='posted';
+  if p_amount>v_outstanding then raise exception 'Payment exceeds supplier outstanding balance (%).',v_outstanding; end if;
+  insert into public.erp_cash_transactions as ct(transaction_type,supplier_id,cash_account_id,transaction_date,amount,notes,created_by)
+  values('payment',p_party_id,v_cash,coalesce(p_date,current_date),p_amount,nullif(btrim(p_notes),''),v_user)
+  returning ct.id,ct.transaction_code into v_id,v_code;
+ else raise exception 'Transaction type must be receipt or payment'; end if;
+ if v_control is null then raise exception 'Control account is missing'; end if;
+ insert into public.erp_journal_entries as je(entry_date,description,source_type,source_id,status,total_debit,total_credit,created_by,posted_at)
+ values(coalesce(p_date,current_date),case when p_type='receipt' then 'Customer receipt ' else 'Supplier payment ' end||v_code,'cash_transaction',v_id,'posted',p_amount,p_amount,v_user,now())
+ returning je.id,je.journal_code into v_journal_id,v_journal_code;
+ if p_type='receipt' then
+  insert into public.erp_journal_lines(journal_entry_id,account_id,description,debit,credit) values
+   (v_journal_id,v_cash,'Cash received',p_amount,0),(v_journal_id,v_control,'Reduce customer receivable',0,p_amount);
+ else
+  insert into public.erp_journal_lines(journal_entry_id,account_id,description,debit,credit) values
+   (v_journal_id,v_control,'Reduce supplier payable',p_amount,0),(v_journal_id,v_cash,'Cash paid',0,p_amount);
+ end if;
+ update public.erp_cash_transactions set journal_entry_id=v_journal_id where id=v_id;
+ return query select v_id,v_code,v_journal_code;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.erp_create_stock_transfer(p_source_warehouse uuid, p_destination_warehouse uuid, p_transfer_date date, p_notes text, p_items jsonb)
+ RETURNS TABLE(transfer_id uuid, transfer_code text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_user uuid:=auth.uid(); v_id uuid; v_code text; v_item jsonb; v_product public.erp_products%rowtype; v_qty numeric(14,3); v_available numeric(14,3); v_line_id uuid;
+begin
+ if v_user is null or not private.is_admin() then raise exception 'Administrator access required'; end if;
+ if p_source_warehouse=p_destination_warehouse then raise exception 'Source and destination warehouses must differ'; end if;
+ if not exists(select 1 from public.erp_warehouses where id=p_source_warehouse and is_active) or not exists(select 1 from public.erp_warehouses where id=p_destination_warehouse and is_active) then raise exception 'Both warehouses must be active'; end if;
+ if jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items)=0 then raise exception 'At least one transfer item is required'; end if;
+ insert into public.erp_stock_transfers as st(source_warehouse_id,destination_warehouse_id,transfer_date,notes,created_by)
+ values(p_source_warehouse,p_destination_warehouse,coalesce(p_transfer_date,current_date),nullif(btrim(p_notes),''),v_user)
+ returning st.id,st.transfer_code into v_id,v_code;
+ for v_item in select value from jsonb_array_elements(p_items) loop
+  select * into v_product from public.erp_products where id=(v_item->>'product_id')::uuid and is_active and product_type='goods' for update;
+  if not found then raise exception 'Product not found or not a stock item'; end if;
+  v_qty:=(v_item->>'quantity')::numeric; if v_qty<=0 then raise exception 'Quantity must be greater than zero'; end if;
+  v_available:=coalesce((select sum(quantity_in-quantity_out) from public.erp_stock_movements where product_id=v_product.id and warehouse_id=p_source_warehouse),0);
+  if v_available<v_qty then raise exception 'Insufficient source stock for % (available %, requested %)',v_product.product_name,v_available,v_qty; end if;
+  insert into public.erp_stock_transfer_items(transfer_id,product_id,quantity,unit_cost) values(v_id,v_product.id,v_qty,v_product.cost_price) returning id into v_line_id;
+  insert into public.erp_stock_movements(product_id,warehouse_id,movement_type,quantity_out,unit_cost,reference_type,reference_id,created_by,notes)
+  values(v_product.id,p_source_warehouse,'transfer_out',v_qty,v_product.cost_price,'stock_transfer_line',v_line_id,v_user,v_code);
+  insert into public.erp_stock_movements(product_id,warehouse_id,movement_type,quantity_in,unit_cost,reference_type,reference_id,created_by,notes)
+  values(v_product.id,p_destination_warehouse,'transfer_in',v_qty,v_product.cost_price,'stock_transfer_line',v_line_id,v_user,v_code);
+ end loop;
+ return query select v_id,v_code;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.erp_convert_sales_quote_to_invoice(p_quote_id uuid, p_warehouse_id uuid, p_due_date date)
+ RETURNS TABLE(invoice_id uuid, invoice_code text, journal_code text, invoice_total numeric)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_quote public.erp_sales_quotes%rowtype; v_items jsonb; v_result record;
+begin
+ if auth.uid() is null or not private.is_admin() then raise exception 'Administrator access required'; end if;
+ select * into v_quote from public.erp_sales_quotes where id=p_quote_id for update;
+ if not found then raise exception 'Quote not found'; end if;
+ if v_quote.status in ('converted','rejected','expired') then raise exception 'This quote cannot be converted'; end if;
+ select jsonb_agg(jsonb_build_object('product_id',product_id,'quantity',quantity,'unit_price',unit_price) order by id)
+ into v_items from public.erp_sales_quote_items where quote_id=p_quote_id;
+ if v_items is null or jsonb_array_length(v_items)=0 then raise exception 'Quote has no items'; end if;
+ select * into v_result from public.erp_post_sales_invoice(v_quote.customer_id,p_warehouse_id,current_date,p_due_date,'Converted from quote '||v_quote.quote_code,v_items);
+ update public.erp_sales_quotes set status='converted' where id=p_quote_id;
+ return query select v_result.invoice_id,v_result.invoice_code,v_result.journal_code,v_result.invoice_total;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.erp_convert_purchase_order_to_bill(p_order_id uuid, p_supplier_invoice_number text, p_bill_date date, p_due_date date)
+ RETURNS TABLE(bill_id uuid, bill_code text, journal_code text, bill_total numeric)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_order public.erp_purchase_orders%rowtype; v_items jsonb; v_result record;
+begin
+ if auth.uid() is null or not private.is_admin() then raise exception 'Administrator access required'; end if;
+ select * into v_order from public.erp_purchase_orders where id=p_order_id for update;
+ if not found then raise exception 'Purchase order not found'; end if;
+ if v_order.status in ('received','cancelled') then raise exception 'This purchase order is already closed'; end if;
+ select jsonb_agg(jsonb_build_object('product_id',product_id,'quantity',quantity-received_quantity,'unit_cost',unit_cost) order by id)
+ into v_items from public.erp_purchase_order_items where order_id=p_order_id and quantity>received_quantity;
+ if v_items is null or jsonb_array_length(v_items)=0 then raise exception 'No remaining quantities to receive'; end if;
+ select * into v_result from public.erp_post_purchase_bill(v_order.supplier_id,v_order.warehouse_id,p_supplier_invoice_number,coalesce(p_bill_date,current_date),p_due_date,'Received against purchase order '||v_order.order_code,v_items);
+ update public.erp_purchase_order_items set received_quantity=quantity where order_id=p_order_id;
+ update public.erp_purchase_orders set status='received' where id=p_order_id;
+ return query select v_result.bill_id,v_result.bill_code,v_result.journal_code,v_result.bill_total;
+end $function$
+;
+
+CREATE TRIGGER erp_cash_transactions_code BEFORE INSERT ON public.erp_cash_transactions FOR EACH ROW EXECUTE FUNCTION private.assign_cash_transaction_code();
+CREATE TRIGGER erp_journal_entries_code BEFORE INSERT ON public.erp_journal_entries FOR EACH ROW EXECUTE FUNCTION private.assign_aht_erp_code('journal_code', 'journal');
+CREATE TRIGGER erp_products_code BEFORE INSERT ON public.erp_products FOR EACH ROW EXECUTE FUNCTION private.assign_aht_erp_code('product_code', 'product');
+CREATE TRIGGER erp_purchase_bills_code BEFORE INSERT ON public.erp_purchase_bills FOR EACH ROW EXECUTE FUNCTION private.assign_aht_erp_code('bill_code', 'purchase');
+CREATE TRIGGER erp_purchase_orders_code BEFORE INSERT ON public.erp_purchase_orders FOR EACH ROW EXECUTE FUNCTION private.assign_aht_erp_code('order_code', 'purchase_order');
+CREATE TRIGGER erp_sales_invoices_code BEFORE INSERT ON public.erp_sales_invoices FOR EACH ROW EXECUTE FUNCTION private.assign_aht_erp_code('invoice_code', 'sale');
+CREATE TRIGGER erp_sales_quotes_code BEFORE INSERT ON public.erp_sales_quotes FOR EACH ROW EXECUTE FUNCTION private.assign_aht_erp_code('quote_code', 'quote');
+CREATE TRIGGER erp_stock_transfers_code BEFORE INSERT ON public.erp_stock_transfers FOR EACH ROW EXECUTE FUNCTION private.assign_aht_erp_code('transfer_code', 'transfer');
+CREATE TRIGGER erp_suppliers_code BEFORE INSERT ON public.erp_suppliers FOR EACH ROW EXECUTE FUNCTION private.assign_aht_erp_code('supplier_code', 'supplier');
+CREATE TRIGGER erp_warehouses_code BEFORE INSERT ON public.erp_warehouses FOR EACH ROW EXECUTE FUNCTION private.assign_aht_erp_code('warehouse_code', 'warehouse');
+
+grant select,insert,update,delete on public.erp_accounts,public.erp_suppliers,public.erp_product_categories,public.erp_warehouses,public.erp_products,public.erp_sales_quotes,public.erp_sales_quote_items,public.erp_sales_invoices,public.erp_sales_invoice_items,public.erp_purchase_orders,public.erp_purchase_order_items,public.erp_purchase_bills,public.erp_purchase_bill_items,public.erp_stock_movements,public.erp_journal_entries,public.erp_journal_lines,public.erp_cash_transactions,public.erp_stock_transfers,public.erp_stock_transfer_items to authenticated;
+grant select on public.erp_stock_balances,public.erp_customer_balances,public.erp_supplier_balances,public.erp_trial_balance,public.erp_vat_summary,public.erp_income_statement to authenticated;
+revoke all on public.erp_accounts,public.erp_suppliers,public.erp_product_categories,public.erp_warehouses,public.erp_products,public.erp_sales_quotes,public.erp_sales_quote_items,public.erp_sales_invoices,public.erp_sales_invoice_items,public.erp_purchase_orders,public.erp_purchase_order_items,public.erp_purchase_bills,public.erp_purchase_bill_items,public.erp_stock_movements,public.erp_journal_entries,public.erp_journal_lines,public.erp_cash_transactions,public.erp_stock_transfers,public.erp_stock_transfer_items from anon;
+revoke all on function private.next_aht_erp_code(text) from public,anon,authenticated;
+revoke all on function private.assign_aht_erp_code() from public,anon,authenticated;
+revoke all on function private.assign_cash_transaction_code() from public,anon,authenticated;
+revoke all on function public.erp_post_sales_invoice(uuid,uuid,date,date,text,jsonb) from public,anon;
+revoke all on function public.erp_post_purchase_bill(uuid,uuid,text,date,date,text,jsonb) from public,anon;
+revoke all on function public.erp_create_sales_quote(uuid,date,date,text,jsonb) from public,anon;
+revoke all on function public.erp_create_purchase_order(uuid,uuid,date,date,text,jsonb) from public,anon;
+revoke all on function public.erp_create_manual_journal(date,text,jsonb) from public,anon;
+revoke all on function public.erp_post_cash_transaction(text,uuid,uuid,date,numeric,text) from public,anon;
+revoke all on function public.erp_create_stock_transfer(uuid,uuid,date,text,jsonb) from public,anon;
+revoke all on function public.erp_convert_sales_quote_to_invoice(uuid,uuid,date) from public,anon;
+revoke all on function public.erp_convert_purchase_order_to_bill(uuid,text,date,date) from public,anon;
+grant execute on function public.erp_post_sales_invoice(uuid,uuid,date,date,text,jsonb) to authenticated;
+grant execute on function public.erp_post_purchase_bill(uuid,uuid,text,date,date,text,jsonb) to authenticated;
+grant execute on function public.erp_create_sales_quote(uuid,date,date,text,jsonb) to authenticated;
+grant execute on function public.erp_create_purchase_order(uuid,uuid,date,date,text,jsonb) to authenticated;
+grant execute on function public.erp_create_manual_journal(date,text,jsonb) to authenticated;
+grant execute on function public.erp_post_cash_transaction(text,uuid,uuid,date,numeric,text) to authenticated;
+grant execute on function public.erp_create_stock_transfer(uuid,uuid,date,text,jsonb) to authenticated;
+grant execute on function public.erp_convert_sales_quote_to_invoice(uuid,uuid,date) to authenticated;
+grant execute on function public.erp_convert_purchase_order_to_bill(uuid,text,date,date) to authenticated;
+
+commit;

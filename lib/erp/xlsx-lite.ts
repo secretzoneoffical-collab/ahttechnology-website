@@ -101,6 +101,7 @@ export function parseXlsx(input: Uint8Array): string[][] {
     const row: string[] = [];
     for (const cm of rm[1].matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/g)) {
       const ref = cm[1].match(/\br="([^"]+)"/)?.[1] ?? "A1", idx = columnIndex(ref), body = cm[2], type = cm[1].match(/\bt="([^"]+)"/)?.[1];
+      if (/<f(?:\\s|>)/i.test(body)) throw new Error("لا يُسمح باستيراد خلايا تحتوي على معادلات Excel.");
       let value = "";
       if (type === "inlineStr") value = [...body.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map(x => unescapeXml(x[1])).join("");
       else { const raw = body.match(/<v>([\s\S]*?)<\/v>/)?.[1] ?? ""; value = type === "s" ? (shared[Number(raw)] ?? "") : unescapeXml(raw); }

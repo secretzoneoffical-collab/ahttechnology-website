@@ -21,7 +21,7 @@ export async function GET(request:Request){
  const headers=["رقم المستند","الطرف","التاريخ","تاريخ الاستحقاق / الصلاحية","الحالة","قبل الضريبة","الضريبة","الإجمالي","ملاحظات","كود الصنف","اسم الصنف","الوصف","الكمية","سعر الوحدة","نسبة الضريبة","إجمالي البند"];
  const rows:Cell[][]=[];
  for(const d of docs){const party=partyMap.get(d[s.partyId]),partyName=party?.company_name?party.company_name+" — "+(party.full_name||""):party?.supplier_name||party?.full_name||"";const lines=itemMap.get(d.id)??[null];
-  for(const it of lines){rows.push([d[s.code],partyName,d.invoice_date||d.quote_date||d.bill_date||d.order_date,d.due_date||d.valid_until||d.expected_date,d.status,d.subtotal,d.tax_total,d.total,d.notes,it?.product?.product_code,it?.product?.product_name,it?.description,it?.quantity,it?.unit_price??it?.unit_cost,it?.tax_rate,it?.line_total].map(safe));}
+  for(const it of lines){rows.push([d[s.code],partyName,d.invoice_date||d.quote_date||d.bill_date||d.order_date,d.due_date||d.valid_until||d.expected_date,d.status,d.subtotal,d.tax_total,d.total,d.notes,it?.product?.product_code,it?.product?.product_name,it?.description,it?.quantity,it?.unit_price??it?.unit_cost,it?.tax_rate,it?.line_total??(Number(it?.quantity??0)*Number(it?.unit_cost??it?.unit_price??0))].map(safe));}
  }
  const file=createXlsx(headers,rows,s.sheet);
  return new NextResponse(file,{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename*=UTF-8''${s.file}.xlsx`,"Cache-Control":"no-store"}});

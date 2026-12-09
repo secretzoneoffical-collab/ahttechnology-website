@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/require-admin";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -15,7 +16,10 @@ export async function deleteCustomerRecord(formData: FormData) {
   const customerId = idFrom(formData, "record_id");
   const { supabase } = await requireAdmin();
   const { error } = await supabase.from("customers").delete().eq("id", customerId);
-  if (error) throw new Error("تعذر حذف العميل. قد يكون مرتبطًا بمشروع؛ احذف المشروع المرتبط أولًا.");
+  if (error) {
+    if (error.code === "23503") redirect("/admin/customers?delete_error=related");
+    redirect("/admin/customers?delete_error=failed");
+  }
   revalidatePath("/admin/customers");
   revalidatePath("/admin/requests");
   revalidatePath("/admin/projects");

@@ -192,3 +192,44 @@ export async function createErpManualJournal(formData: FormData) {
   revalidatePath("/admin/accounting");
   redirect("/admin/accounting?journal=" + encodeURIComponent(data?.[0]?.journal_code ?? "1"));
 }
+
+
+export async function postErpCashTransaction(formData: FormData) {
+  const { supabase } = await adminContext();
+  const transaction_type = textValue(formData, "transaction_type");
+  const { data, error } = await supabase.rpc("erp_post_cash_transaction", {
+    p_type: transaction_type,
+    p_party_id: textValue(formData, "party_id"),
+    p_cash_account_id: textValue(formData, "cash_account_id"),
+    p_date: textValue(formData, "transaction_date") || null,
+    p_amount: numberValue(formData, "amount"),
+    p_notes: textValue(formData, "notes") || null
+  });
+  if (error) throw new Error("تعذر ترحيل سند القبض/الصرف: " + error.message);
+  revalidatePath("/admin/accounting");
+  redirect("/admin/accounting?cash=" + encodeURIComponent(data?.[0]?.transaction_code ?? "1"));
+}
+
+export async function createErpStockTransfer(formData: FormData) {
+  const { supabase } = await adminContext();
+  const raw = textValue(formData, "items_json");
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { throw new Error("بيانات التحويل غير صحيحة."); }
+  if (!Array.isArray(parsed) || parsed.length < 1 || parsed.length > 50) throw new Error("أضف صنفًا واحدًا على الأقل للتحويل.");
+  const items = parsed.map((item: any) => {
+    const product_id = String(item.product_id ?? "");
+    const quantity = Number(item.quantity);
+    if (!/^[0-9a-f-]{36}$/i.test(product_id) || !Number.isFinite(quantity) || quantity <= 0) throw new Error("راجع الصنف والكمية.");
+    return { product_id, quantity };
+  });
+  const { data, error } = await supabase.rpc("erp_create_stock_transfer", {
+    p_source_warehouse: textValue(formData, "source_warehouse_id"),
+    p_destination_warehouse: textValue(formData, "destination_warehouse_id"),
+    p_transfer_date: textValue(formData, "transfer_date") || null,
+    p_notes: textValue(formData, "notes") || null,
+    p_items: items
+  });
+  if (error) throw new Error("تعذر تنفيذ التحويل المخزني: " + error.message);
+  revalidatePath("/admin/inventory");
+  redirect("/admin/inventory?transfer=" + encodeURIComponent(data?.[0]?.transfer_code ?? "1"));
+}

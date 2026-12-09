@@ -1,7 +1,7 @@
 <?php
-namespace App\\Models;
-use Illuminate\\Database\\Eloquent\\Model;
-use Illuminate\\Database\\Eloquent\\SoftDeletes;
+namespace App\Models;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 class PurchaseBill extends Model {
  use SoftDeletes;
  protected $fillable=['number','supplier_id','warehouse_id','bill_date','due_date','supplier_reference','status','subtotal','discount_total','tax_total','grand_total','notes','created_by','posted_at'];

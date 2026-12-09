@@ -1,10 +1,10 @@
 <?php
-namespace App\\Http\\Controllers\\Api;
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\Product;
-use App\\Services\\DocumentNumberService;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
+namespace App\Http\Controllers\Api;
+use App\Http\Controllers\Controller;
+use App\Models\Product;
+use App\Services\DocumentNumberService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 class ProductController extends Controller {
  public function index(): JsonResponse {return response()->json(Product::with('category')->orderBy('name')->paginate(25));}
  public function store(Request $request,DocumentNumberService $numbers): JsonResponse {

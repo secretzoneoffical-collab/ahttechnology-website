@@ -1,10 +1,10 @@
 <?php
-namespace App\\Http\\Controllers\\Api;
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\Warehouse;
-use App\\Services\\DocumentNumberService;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
+namespace App\Http\Controllers\Api;
+use App\Http\Controllers\Controller;
+use App\Models\Warehouse;
+use App\Services\DocumentNumberService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 class WarehouseController extends Controller {
  public function index(): JsonResponse {return response()->json(Warehouse::orderBy('name')->paginate(25));}
  public function store(Request $request,DocumentNumberService $numbers): JsonResponse {
@@ -17,7 +17,7 @@ class WarehouseController extends Controller {
   return response()->json(['data'=>$warehouse->refresh()]);
  }
  public function destroy(Warehouse $warehouse): JsonResponse {
-  if(\\App\\Models\\StockMovement::where('warehouse_id',$warehouse->id)->exists()) return response()->json(['message'=>'لا يمكن حذف مخزن له حركات مخزنية.'],409);
+  if(\App\Models\StockMovement::where('warehouse_id',$warehouse->id)->exists()) return response()->json(['message'=>'لا يمكن حذف مخزن له حركات مخزنية.'],409);
   $warehouse->delete(); return response()->json(['message'=>'تم حذف المخزن.']);
  }
 }

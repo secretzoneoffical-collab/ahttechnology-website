@@ -1,9 +1,9 @@
 <?php
-namespace App\\Http\\Controllers\\Api;
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\ProductCategory;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
+namespace App\Http\Controllers\Api;
+use App\Http\Controllers\Controller;
+use App\Models\ProductCategory;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 class ProductCategoryController extends Controller {
  public function index(): JsonResponse {return response()->json(ProductCategory::with('children')->whereNull('parent_id')->orderBy('name')->get());}
  public function store(Request $request): JsonResponse {

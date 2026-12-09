@@ -1,18 +1,18 @@
 <?php
-use App\\Http\\Controllers\\Api\\AccountController;
-use App\\Http\\Controllers\\Api\\CashPaymentController;
-use App\\Http\\Controllers\\Api\\CashReceiptController;
-use App\\Http\\Controllers\\Api\\CustomerController;
-use App\\Http\\Controllers\\Api\\JournalEntryController;
-use App\\Http\\Controllers\\Api\\ProductCategoryController;
-use App\\Http\\Controllers\\Api\\ProductController;
-use App\\Http\\Controllers\\Api\\ProjectController;
-use App\\Http\\Controllers\\Api\\PurchaseBillController;
-use App\\Http\\Controllers\\Api\\ReportController;
-use App\\Http\\Controllers\\Api\\SalesInvoiceController;
-use App\\Http\\Controllers\\Api\\SupplierController;
-use App\\Http\\Controllers\\Api\\WarehouseController;
-use Illuminate\\Support\\Facades\\Route;
+use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\CashPaymentController;
+use App\Http\Controllers\Api\CashReceiptController;
+use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\JournalEntryController;
+use App\Http\Controllers\Api\ProductCategoryController;
+use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\ProjectController;
+use App\Http\Controllers\Api\PurchaseBillController;
+use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\SalesInvoiceController;
+use App\Http\Controllers\Api\SupplierController;
+use App\Http\Controllers\Api\WarehouseController;
+use Illuminate\Support\Facades\Route;
 Route::prefix('api')->name('api.')->group(function(){
  Route::apiResource('customers',CustomerController::class);
  Route::apiResource('suppliers',SupplierController::class);

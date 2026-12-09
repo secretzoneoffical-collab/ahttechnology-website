@@ -1,7 +1,7 @@
 <?php
-namespace App\\Http\\Controllers;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\View\\View;
+namespace App\Http\Controllers;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 class DashboardController extends Controller {
  public function __invoke():View {
   $posted=DB::table('journal_entries')->where('status','posted');

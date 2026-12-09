@@ -1,6 +1,6 @@
 <?php
 
-use Illuminate\\Support\\Facades\\Artisan;
+use Illuminate\Support\Facades\Artisan;
 
 Artisan::command('aht:about', function () {
     $this->info('AHT Offline ERP - local LAN edition');

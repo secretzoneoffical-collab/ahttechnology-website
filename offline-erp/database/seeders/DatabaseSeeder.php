@@ -1,9 +1,9 @@
 <?php
-namespace Database\\Seeders;
-use App\\Models\\Account;
-use App\\Models\\BusinessSetting;
-use App\\Models\\User;
-use Illuminate\\Database\\Seeder;
+namespace Database\Seeders;
+use App\Models\Account;
+use App\Models\BusinessSetting;
+use App\Models\User;
+use Illuminate\Database\Seeder;
 class DatabaseSeeder extends Seeder {
  public function run(): void {
   BusinessSetting::firstOrCreate(['id'=>1],['company_name'=>env('ERP_COMPANY_NAME','AHT'),'currency_code'=>'EGP','currency_symbol'=>'ج.م']);

@@ -1,10 +1,10 @@
 <?php
-namespace App\\Http\\Controllers\\Api;
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\Supplier;
-use App\\Services\\DocumentNumberService;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
+namespace App\Http\Controllers\Api;
+use App\Http\Controllers\Controller;
+use App\Models\Supplier;
+use App\Services\DocumentNumberService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 class SupplierController extends Controller {
  public function index(): JsonResponse {
   return response()->json(Supplier::query()->orderBy('name')->paginate(25));

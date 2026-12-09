@@ -1,8 +1,8 @@
 <?php
-use Illuminate\\Database\\Migrations\\Migration;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Schema;
-use Illuminate\\Database\\Schema\\Blueprint;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Database\Schema\Blueprint;
 return new class extends Migration {
  public function up():void {
   Schema::table('journal_entries',function(Blueprint $table){$table->unique(['source_type','source_id'],'journal_entries_source_unique');});

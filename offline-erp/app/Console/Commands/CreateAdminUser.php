@@ -1,8 +1,8 @@
 <?php
-namespace App\\Console\\Commands;
-use App\\Models\\User;
-use Illuminate\\Console\\Command;
-use Illuminate\\Support\\Facades\\Validator;
+namespace App\Console\Commands;
+use App\Models\User;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Validator;
 class CreateAdminUser extends Command {
  protected $signature='aht:create-admin';
  protected $description='Create the first local ERP administrator';

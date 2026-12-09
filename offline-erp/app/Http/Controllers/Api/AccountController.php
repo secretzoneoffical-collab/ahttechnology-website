@@ -1,9 +1,9 @@
 <?php
-namespace App\\Http\\Controllers\\Api;
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\Account;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
+namespace App\Http\Controllers\Api;
+use App\Http\Controllers\Controller;
+use App\Models\Account;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 class AccountController extends Controller {
  public function index():JsonResponse{return response()->json(['data'=>Account::with('parent')->orderBy('code')->get()]);}
  public function store(Request $request):JsonResponse {
@@ -17,7 +17,7 @@ class AccountController extends Controller {
   $account->update($data);return response()->json(['data'=>$account->refresh()]);
  }
  public function destroy(Account $account):JsonResponse {
-  if($account->children()->exists()||\\App\\Models\\JournalLine::where('account_id',$account->id)->exists())return response()->json(['message'=>'لا يمكن حذف حساب له حسابات فرعية أو حركات محاسبية.'],409);
+  if($account->children()->exists()||\App\Models\JournalLine::where('account_id',$account->id)->exists())return response()->json(['message'=>'لا يمكن حذف حساب له حسابات فرعية أو حركات محاسبية.'],409);
   $account->delete();return response()->json(['message'=>'تم حذف الحساب.']);
  }
 }

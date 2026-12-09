@@ -1,7 +1,7 @@
 <?php
-namespace App\\Http\\Controllers;
-use Illuminate\\Http\\Request;
-use Illuminate\\View\\View;
+namespace App\Http\Controllers;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
 class ModulePageController extends Controller {
  private const MODULES=[
   'customers'=>['title'=>'العملاء','endpoint'=>'customers','fields'=>[

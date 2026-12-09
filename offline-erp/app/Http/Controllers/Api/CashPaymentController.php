@@ -1,11 +1,11 @@
 <?php
-namespace App\\Http\\Controllers\\Api;
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\CashPayment;
-use App\\Services\\AccountingPostingService;
-use App\\Services\\DocumentNumberService;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
+namespace App\Http\Controllers\Api;
+use App\Http\Controllers\Controller;
+use App\Models\CashPayment;
+use App\Services\AccountingPostingService;
+use App\Services\DocumentNumberService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 class CashPaymentController extends Controller {
  public function index():JsonResponse{return response()->json(CashPayment::with('supplier')->latest('payment_date')->paginate(25));}
  public function store(Request $request,DocumentNumberService $numbers):JsonResponse {

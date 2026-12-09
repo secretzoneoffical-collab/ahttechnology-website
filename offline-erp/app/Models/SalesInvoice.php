@@ -1,7 +1,7 @@
 <?php
-namespace App\\Models;
-use Illuminate\\Database\\Eloquent\\Model;
-use Illuminate\\Database\\Eloquent\\SoftDeletes;
+namespace App\Models;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 class SalesInvoice extends Model {
  use SoftDeletes;
  protected $fillable=['number','customer_id','project_id','warehouse_id','invoice_date','due_date','status','subtotal','discount_total','tax_total','grand_total','notes','created_by','posted_at'];

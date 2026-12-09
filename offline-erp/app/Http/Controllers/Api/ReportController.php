@@ -1,9 +1,9 @@
 <?php
-namespace App\\Http\\Controllers\\Api;
-use App\\Http\\Controllers\\Controller;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
+namespace App\Http\Controllers\Api;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 class ReportController extends Controller {
  private function postedLines(){return DB::table('journal_lines')->join('journal_entries','journal_entries.id','=','journal_lines.journal_entry_id')->where('journal_entries.status','posted');}
  public function customerBalances():JsonResponse {

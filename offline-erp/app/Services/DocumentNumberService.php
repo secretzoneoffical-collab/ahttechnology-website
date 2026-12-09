@@ -1,6 +1,6 @@
 <?php
-namespace App\\Services;
-use Illuminate\\Support\\Facades\\DB;
+namespace App\Services;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 class DocumentNumberService {
  private const PREFIXES=['customer'=>'AHT-CUS','supplier'=>'AHT-SUP','product'=>'AHT-ITM','warehouse'=>'AHT-WH','project'=>'AHT-PRJ','sales_invoice'=>'AHT-SAL','purchase_bill'=>'AHT-PUR','receipt'=>'AHT-RCV','payment'=>'AHT-PAY','journal'=>'AHT-JRN'];

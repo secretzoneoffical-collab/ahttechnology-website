@@ -1,14 +1,14 @@
 <?php
-namespace App\\Services;
-use App\\Models\\Account;
-use App\\Models\\CashPayment;
-use App\\Models\\CashReceipt;
-use App\\Models\\JournalEntry;
-use App\\Models\\Product;
-use App\\Models\\PurchaseBill;
-use App\\Models\\SalesInvoice;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\ValidationException;
+namespace App\Services;
+use App\Models\Account;
+use App\Models\CashPayment;
+use App\Models\CashReceipt;
+use App\Models\JournalEntry;
+use App\Models\Product;
+use App\Models\PurchaseBill;
+use App\Models\SalesInvoice;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 class AccountingPostingService {
  public function postSalesInvoice(SalesInvoice $invoice,int $userId):JournalEntry {

@@ -1,6 +1,6 @@
 <?php
-namespace App\\Http\\Controllers;
-use Illuminate\\View\\View;
+namespace App\Http\Controllers;
+use Illuminate\View\View;
 class DocumentPageController extends Controller {
  private const PAGES=[
   'sales-invoices'=>['title'=>'فواتير البيع','endpoint'=>'sales-invoices','partner'=>'customer_id','partnerLabel'=>'العميل','fields'=>[

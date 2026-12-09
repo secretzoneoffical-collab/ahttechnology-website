@@ -1,3 +1,4 @@
+import { ErpStockReportExport } from "@/components/admin/erp-report-exports";
 import { ErpExcelTools } from "@/components/admin/erp-excel-tools";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { ErpStockTransferForm } from "@/components/erp-document-form";
@@ -19,6 +20,8 @@ export default async function InventoryPage({searchParams}:{searchParams:Promise
   return <main className="admin-content" dir="rtl">
     <ErpExcelTools entity="products" title="الأصناف" />
     <ErpExcelTools entity="warehouses" title="المخازن" />
+    <ErpStockReportExport />
+
 
     <div className="admin-page-heading"><div><span className="eyebrow">INVENTORY MANAGEMENT</span><h1>المخازن والأصناف</h1><p>تعريف الأصناف والمخازن ومتابعة الأرصدة وحركات التحويل بين المخازن.</p></div><span className="admin-count">{products?.length??0} صنف · {warehouses?.length??0} مخزن</span></div>
     {params.transfer&&<p className="auth-success">تم تنفيذ التحويل المخزني: {params.transfer}</p>}

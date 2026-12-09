@@ -9,7 +9,7 @@ const types: Record<string,string> = { asset:"أصول", liability:"التزام
 export default async function AccountingPage({searchParams}:{searchParams:Promise<{journal?:string;cash?:string}>}) {
   const params=await searchParams;
   const { supabase } = await requireAdmin(); const db=supabase as any;
-  const [{data:accounts,error:accountsError},{data:journals,error:journalsError},{data:sales},{data:purchases},{data:customers},{data:suppliers},{data:customerBalances},{data:supplierBalances},{data:cashTransactions}] = await Promise.all([
+  const [{data:accounts,error:accountsError},{data:journals,error:journalsError},{data:sales},{data:purchases},{data:customers},{data:suppliers},{data:customerBalances},{data:supplierBalances},{data:cashTransactions},{data:trialBalance},{data:vatSummary},{data:incomeStatement}] = await Promise.all([
     db.from("erp_accounts").select("*").order("account_code"),
     db.from("erp_journal_entries").select("id,journal_code,entry_date,description,status,total_debit,total_credit,source_type").order("entry_date",{ascending:false}).limit(100),
     db.from("erp_sales_invoices").select("total").eq("status","posted"),
@@ -18,7 +18,7 @@ export default async function AccountingPage({searchParams}:{searchParams:Promis
     db.from("erp_suppliers").select("id,supplier_name,supplier_code").eq("is_active",true).order("supplier_name"),
     db.from("erp_customer_balances").select("*").order("outstanding_balance",{ascending:false}),
     db.from("erp_supplier_balances").select("*").order("outstanding_balance",{ascending:false}),
-    db.from("erp_cash_transactions").select("id,transaction_code,transaction_type,transaction_date,amount,notes,customers(full_name),erp_suppliers(supplier_name)").order("created_at",{ascending:false}).limit(100)
+    db.from("erp_cash_transactions").select("id,transaction_code,transaction_type,transaction_date,amount,notes,customers(full_name),erp_suppliers(supplier_name)").order("created_at",{ascending:false}).limit(100),\n    db.from("erp_trial_balance").select("*").order("account_code"),\n    db.from("erp_vat_summary").select("*").maybeSingle(),\n    db.from("erp_income_statement").select("*").order("account_code")
   ]);
   const salesTotal=(sales??[]).reduce((s:any,x:any)=>s+Number(x.total),0);
   const purchaseTotal=(purchases??[]).reduce((s:any,x:any)=>s+Number(x.total),0);
@@ -32,6 +32,17 @@ export default async function AccountingPage({searchParams}:{searchParams:Promis
       <article className="admin-stat"><span>إجمالي المبيعات المرحلة</span><strong>{money(salesTotal)}</strong></article>
       <article className="admin-stat"><span>إجمالي المشتريات المرحلة</span><strong>{money(purchaseTotal)}</strong></article>
       <article className="admin-stat"><span>عدد القيود المرحلة</span><strong>{journals?.filter((x:any)=>x.status==="posted").length??0}</strong></article>
+    </section>
+    <section className="admin-stats">
+      <article className="admin-stat"><span>ضريبة المخرجات</span><strong>{money(vatSummary?.output_vat??0)}</strong></article>
+      <article className="admin-stat"><span>ضريبة المدخلات</span><strong>{money(vatSummary?.input_vat??0)}</strong></article>
+      <article className="admin-stat"><span>صافي ضريبة القيمة المضافة</span><strong>{money(vatSummary?.net_vat??0)}</strong></article>
+    </section>
+    <section className="admin-panel"><div className="admin-panel-heading"><h2>ميزان المراجعة</h2><p>أرصدة الحسابات من القيود المرحلة فقط.</p></div>
+      <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>كود الحساب</th><th>الحساب</th><th>مدين</th><th>دائن</th><th>صافي مدين / دائن</th></tr></thead><tbody>{(trialBalance??[]).map((x:any)=><tr key={x.account_id}><td dir="ltr">{x.account_code}</td><td>{x.account_name}</td><td>{money(x.total_debit)}</td><td>{money(x.total_credit)}</td><td>{money(Math.abs(Number(x.net_debit_balance)))} {Number(x.net_debit_balance)>=0?"مدين":"دائن"}</td></tr>)}</tbody></table></div>
+    </section>
+    <section className="admin-panel project-list-panel"><div className="admin-panel-heading"><h2>ملخص قائمة الدخل</h2><p>الإيرادات والمصروفات من القيود المرحلة.</p></div>
+      <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>كود الحساب</th><th>الحساب</th><th>التصنيف</th><th>القيمة</th></tr></thead><tbody>{(incomeStatement??[]).map((x:any)=><tr key={x.account_id}><td dir="ltr">{x.account_code}</td><td>{x.account_name}</td><td>{x.account_type==="revenue"?"إيراد":"مصروف"}</td><td>{money(x.amount)}</td></tr>)}</tbody></table></div>
     </section>
     <section className="admin-panel"><div className="admin-panel-heading"><h2>دليل الحسابات</h2><p>دليل أساسي للحسابات الرئيسية.</p></div>
       {accountsError?<p className="auth-error">تعذر تحميل دليل الحسابات.</p>:<div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>كود الحساب</th><th>اسم الحساب</th><th>النوع</th><th>طبيعة الرصيد</th><th>الحالة</th></tr></thead><tbody>{(accounts??[]).map((a:any)=><tr key={a.id}><td dir="ltr">{a.account_code}</td><td>{a.account_name}<small className="admin-cell-sub">{a.account_name_en}</small></td><td>{types[a.account_type]??a.account_type}</td><td>{a.normal_balance==="debit"?"مدين":"دائن"}</td><td>{a.is_active?"نشط":"موقوف"}</td></tr>)}</tbody></table></div>}

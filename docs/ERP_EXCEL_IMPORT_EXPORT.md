@@ -105,4 +105,10 @@ Export wizard:
 
 ## Current implementation status
 
-This file records the approved scope and design only. It does not claim that Excel upload/download, parser dependencies, database audit tables, or UI controls have been implemented or deployed.
+Partial implementation has started on `feature/aht-erp-core-modules`:
+- A dependency-free server-side XLSX reader/writer based on Node.js ZIP/deflate primitives is present in `lib/erp/xlsx-lite.ts`.
+- The Customers page has a dedicated template download, XLSX export, import preview, row-level validation and explicit confirmation flow.
+- Customer export pages through the full customer table (up to the current 20,000-row safety cap); it does not yet have page filters to mirror.
+- Customer import is limited to 1,000 rows and 5 MB, rejects formula cells, macro/external-link files and duplicate email addresses, and relies on database-generated customer codes.
+
+Not yet implemented: Excel controls and module-specific templates for suppliers, products/services, warehouses, sales/purchasing documents, projects, accounting and reports; persistent import-batch audit/idempotency records; comprehensive workbook compatibility tests; and production deployment. The XLSX utility currently reads the first worksheet and supports standard inline/shared-string cell values. Treat this as an initial implementation, not a completed ERP-wide Excel feature.

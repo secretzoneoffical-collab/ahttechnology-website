@@ -2,7 +2,7 @@ name: Project checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/aht-erp-core-modules]
   pull_request:
     branches: [main]
 

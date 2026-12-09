@@ -152,6 +152,20 @@ export type Database = {
             referencedRelation: "erp_accounts"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "erp_accounts_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "erp_income_statement"
+            referencedColumns: ["account_id"]
+          },
+          {
+            foreignKeyName: "erp_accounts_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "erp_trial_balance"
+            referencedColumns: ["account_id"]
+          },
         ]
       }
       erp_cash_transactions: {
@@ -205,6 +219,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "erp_accounts"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "erp_cash_transactions_cash_account_id_fkey"
+            columns: ["cash_account_id"]
+            isOneToOne: false
+            referencedRelation: "erp_income_statement"
+            referencedColumns: ["account_id"]
+          },
+          {
+            foreignKeyName: "erp_cash_transactions_cash_account_id_fkey"
+            columns: ["cash_account_id"]
+            isOneToOne: false
+            referencedRelation: "erp_trial_balance"
+            referencedColumns: ["account_id"]
           },
           {
             foreignKeyName: "erp_cash_transactions_customer_id_fkey"
@@ -322,6 +350,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "erp_accounts"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "erp_journal_lines_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "erp_income_statement"
+            referencedColumns: ["account_id"]
+          },
+          {
+            foreignKeyName: "erp_journal_lines_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "erp_trial_balance"
+            referencedColumns: ["account_id"]
           },
           {
             foreignKeyName: "erp_journal_lines_journal_entry_id_fkey"
@@ -1723,6 +1765,17 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      erp_income_statement: {
+        Row: {
+          account_code: string | null
+          account_id: string | null
+          account_name: string | null
+          account_type: string | null
+          amount: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       erp_stock_balances: {
         Row: {
           product_code: string | null
@@ -1749,6 +1802,28 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      erp_trial_balance: {
+        Row: {
+          account_code: string | null
+          account_id: string | null
+          account_name: string | null
+          account_type: string | null
+          net_debit_balance: number | null
+          total_credit: number | null
+          total_debit: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      erp_vat_summary: {
+        Row: {
+          input_vat: number | null
+          net_vat: number | null
+          output_vat: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
       admin_delete_user_account: {
@@ -1758,6 +1833,29 @@ export type Database = {
       admin_update_profile_access: {
         Args: { new_role: string; new_status: string; target_user_id: string }
         Returns: undefined
+      }
+      erp_convert_purchase_order_to_bill: {
+        Args: {
+          p_bill_date: string
+          p_due_date: string
+          p_order_id: string
+          p_supplier_invoice_number: string
+        }
+        Returns: {
+          bill_code: string
+          bill_id: string
+          bill_total: number
+          journal_code: string
+        }[]
+      }
+      erp_convert_sales_quote_to_invoice: {
+        Args: { p_due_date: string; p_quote_id: string; p_warehouse_id: string }
+        Returns: {
+          invoice_code: string
+          invoice_id: string
+          invoice_total: number
+          journal_code: string
+        }[]
       }
       erp_create_manual_journal: {
         Args: { p_description: string; p_entry_date: string; p_lines: Json }

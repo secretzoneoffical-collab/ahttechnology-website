@@ -14,7 +14,7 @@ const importHeaders:Record<string,string[]> = {
  "purchase-orders":["مرجع الاستيراد — مطلوب","كود المورد — مطلوب","كود المخزن — مطلوب","كود الصنف — مطلوب","الكمية — مطلوب","تكلفة الوحدة — اختياري","تاريخ الأمر — YYYY-MM-DD","تاريخ التوريد المتوقع — YYYY-MM-DD","ملاحظات — اختياري"]
 };
 const safeRef=(v:string)=>/^[A-Za-z0-9._-]{1,80}$/.test(v);
-const validDate=(v:string)=>!v || (/^\\d{4}-\\d{2}-\\d{2}$/.test(v) && new Date(v+"T00:00:00Z").toISOString().slice(0,10)===v);
+const validDate=(v:string)=>{if(!v)return true;if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(v))return false;const d=new Date(v+"T00:00:00Z");return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===v;};
 async function prepareDraftImport(auth:any,type:string,file:File) {
  const headers=importHeaders[type]; if(!headers) throw new Error("استيراد هذا النوع من المستندات غير متاح.");
  const rows=parseXlsx(new Uint8Array(await file.arrayBuffer()));
@@ -64,6 +64,7 @@ async function prepareDraftImport(auth:any,type:string,file:File) {
   if(error)group.errors.push("تعذر فحص تكرار مرجع الاستيراد.");else if(existing?.length)group.errors.push("مرجع الاستيراد مستخدم بالفعل؛ لن يتم إنشاء مستند مكرر.");
   for(const item of group.items){const product=productMap.get(item.productCode);if(!product||!product.is_active)group.errors.push(`الصنف ${item.productCode} غير موجود أو غير نشط (صف ${item.rowNumber}).`);else if(type==="purchase-orders"&&product.product_type!=="goods")group.errors.push(`الصنف ${item.productCode} ليس صنفًا مخزنيًا (صف ${item.rowNumber}).`);item.productId=product?.id;}
  }
+ for(const row of rowErrors){const group=groups.get(row.ref);if(group?.errors.length)row.errors.push(...group.errors);}
  const summaries=[...groups.values()].map(g=>({ref:g.ref,rows:g.rows,errors:g.errors,items:g.items.length}));
  return {groups:[...groups.values()],rowErrors,summaries,validCount:summaries.filter(x=>!x.errors.length).length,errorCount:summaries.filter(x=>x.errors.length).length};
 }
@@ -104,7 +105,7 @@ export async function POST(request:Request){
   for(const group of prepared.groups){
    const marker=`[AHT-EXCEL:${type.toUpperCase()}:${group.ref}]`,notes=[marker,group.notes].filter(Boolean).join("\\n");
    const items=group.items.map((i:any)=>type==="sales-quotes"?{product_id:i.productId,quantity:i.quantity,...(i.price===null?{}:{unit_price:i.price})}:{product_id:i.productId,quantity:i.quantity,...(i.price===null?{}:{unit_cost:i.price})});
-   const args=type==="sales-quotes"?{p_customer_id:(prepared as any).groups.find((g:any)=>g.ref===group.ref).customerId,p_quote_date:group.date||null,p_valid_until:group.due||null,p_notes:notes,p_items:items}:{p_supplier_id:group.supplierId,p_warehouse_id:group.warehouseId,p_order_date:group.date||null,p_expected_date:group.due||null,p_notes:notes,p_items:items};
+   const args:any=type==="sales-quotes"?{p_quote_date:group.date||null,p_valid_until:group.due||null,p_notes:notes,p_items:items}:{p_order_date:group.date||null,p_expected_date:group.due||null,p_notes:notes,p_items:items};
    if(type==="sales-quotes"){const customerList=await auth.supabase.from("customers").select("id").eq("email",group.party.toLowerCase()).maybeSingle();if(customerList.error||!customerList.data){failures.push({ref:group.ref,error:"تعذر استرجاع العميل أثناء التأكيد."});continue;}args.p_customer_id=customerList.data.id;}
    else {const supplier=await auth.supabase.from("erp_suppliers").select("id").eq("supplier_code",group.party).maybeSingle();const warehouse=await auth.supabase.from("erp_warehouses").select("id").eq("warehouse_code",group.warehouse).maybeSingle();if(supplier.error||warehouse.error||!supplier.data||!warehouse.data){failures.push({ref:group.ref,error:"تعذر استرجاع المورد أو المخزن أثناء التأكيد."});continue;}args.p_supplier_id=supplier.data.id;args.p_warehouse_id=warehouse.data.id;}
    const {error}=await auth.supabase.rpc(type==="sales-quotes"?"erp_create_sales_quote":"erp_create_purchase_order",args);

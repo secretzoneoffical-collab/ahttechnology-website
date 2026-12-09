@@ -1,0 +1,45 @@
+name: AHT ERP feature branch code checks
+
+on:
+  push:
+    branches: [feature/aht-erp-core-modules]
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/admin/**"
+      - "app/api/admin/**"
+      - "components/admin/**"
+      - "lib/erp/**"
+      - "docs/ERP_EXCEL_IMPORT_EXPORT.md"
+      - "package.json"
+      - "package-lock.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aht-erp-code-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run ESLint
+        run: npm run lint
+      - name: Check TypeScript
+        run: npm run typecheck
+      - name: Build application
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_build_placeholder

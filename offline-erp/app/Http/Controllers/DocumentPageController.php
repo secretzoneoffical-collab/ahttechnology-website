@@ -9,6 +9,9 @@ class DocumentPageController extends Controller {
   'purchase-bills'=>['title'=>'فواتير الشراء','endpoint'=>'purchase-bills','partner'=>'supplier_id','partnerLabel'=>'المورد','fields'=>[
    ['name'=>'supplier_id','label'=>'المورد','type'=>'lookup','source'=>'suppliers','required'=>true],['name'=>'warehouse_id','label'=>'المخزن','type'=>'lookup','source'=>'warehouses'],['name'=>'bill_date','label'=>'تاريخ الفاتورة','type'=>'date','required'=>true],['name'=>'due_date','label'=>'تاريخ الاستحقاق','type'=>'date'],['name'=>'supplier_reference','label'=>'رقم فاتورة المورد','type'=>'text'],['name'=>'notes','label'=>'ملاحظات','type'=>'text']
   ],'lines'=>true],
+  'stock-transfers'=>['title'=>'تحويلات المخازن','endpoint'=>'stock-transfers','partner'=>'from_warehouse_id','partnerLabel'=>'من مخزن إلى مخزن','fields'=>[
+   ['name'=>'from_warehouse_id','label'=>'من مخزن','type'=>'lookup','source'=>'warehouses','required'=>true],['name'=>'to_warehouse_id','label'=>'إلى مخزن','type'=>'lookup','source'=>'warehouses','required'=>true],['name'=>'transfer_date','label'=>'تاريخ التحويل','type'=>'date','required'=>true],['name'=>'notes','label'=>'ملاحظات','type'=>'text']
+  ],'lines'=>true],
   'cash-receipts'=>['title'=>'سندات القبض','endpoint'=>'cash-receipts','partner'=>'customer_id','partnerLabel'=>'العميل','fields'=>[
    ['name'=>'customer_id','label'=>'العميل','type'=>'lookup','source'=>'customers','required'=>true],['name'=>'receipt_date','label'=>'تاريخ القبض','type'=>'date','required'=>true],['name'=>'amount','label'=>'المبلغ','type'=>'number','min'=>'0.01','step'=>'0.01','required'=>true],['name'=>'method','label'=>'طريقة التحصيل','type'=>'select','options'=>['cash'=>'نقدي','bank'=>'تحويل بنكي'],'default'=>'cash'],['name'=>'reference','label'=>'رقم مرجعي','type'=>'text'],['name'=>'notes','label'=>'ملاحظات','type'=>'text']
   ],'lines'=>false],

@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\PurchaseBillController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SalesInvoiceController;
 use App\Http\Controllers\Api\SupplierController;
+use App\Http\Controllers\Api\StockTransferController;
 use App\Http\Controllers\Api\WarehouseController;
 use Illuminate\Support\Facades\Route;
 Route::prefix('api')->name('api.')->group(function(){
@@ -26,6 +27,11 @@ Route::prefix('api')->name('api.')->group(function(){
  Route::apiResource('accounts',AccountController::class);
  Route::post('journal-entries/{journalEntry}/post',[JournalEntryController::class,'post']);
  Route::apiResource('journal-entries',JournalEntryController::class);
+ Route::post('stock-transfers/{stockTransfer}/post',[StockTransferController::class,'post']);
+ Route::get('stock-transfers',[StockTransferController::class,'index']);
+ Route::post('stock-transfers',[StockTransferController::class,'store']);
+ Route::get('stock-transfers/{stockTransfer}',[StockTransferController::class,'show']);
+ Route::delete('stock-transfers/{stockTransfer}',[StockTransferController::class,'destroy']);
  Route::post('sales-invoices/{salesInvoice}/post',[SalesInvoiceController::class,'post']);
  Route::apiResource('sales-invoices',SalesInvoiceController::class);
  Route::post('purchase-bills/{purchaseBill}/post',[PurchaseBillController::class,'post']);

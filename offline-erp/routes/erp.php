@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SalesInvoiceController;
 use App\Http\Controllers\Api\SupplierController;
 use App\Http\Controllers\Api\StockTransferController;
+use App\Http\Controllers\Api\StockAdjustmentController;
 use App\Http\Controllers\Api\WarehouseController;
 use Illuminate\Support\Facades\Route;
 Route::prefix('api')->name('api.')->group(function(){
@@ -27,6 +28,11 @@ Route::prefix('api')->name('api.')->group(function(){
  Route::apiResource('accounts',AccountController::class);
  Route::post('journal-entries/{journalEntry}/post',[JournalEntryController::class,'post']);
  Route::apiResource('journal-entries',JournalEntryController::class);
+ Route::post('stock-adjustments/{stockAdjustment}/post',[StockAdjustmentController::class,'post']);
+ Route::get('stock-adjustments',[StockAdjustmentController::class,'index']);
+ Route::post('stock-adjustments',[StockAdjustmentController::class,'store']);
+ Route::get('stock-adjustments/{stockAdjustment}',[StockAdjustmentController::class,'show']);
+ Route::delete('stock-adjustments/{stockAdjustment}',[StockAdjustmentController::class,'destroy']);
  Route::post('stock-transfers/{stockTransfer}/post',[StockTransferController::class,'post']);
  Route::get('stock-transfers',[StockTransferController::class,'index']);
  Route::post('stock-transfers',[StockTransferController::class,'store']);

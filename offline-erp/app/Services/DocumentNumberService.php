@@ -3,7 +3,7 @@ namespace App\Services;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 class DocumentNumberService {
- private const PREFIXES=['customer'=>'AHT-CUS','supplier'=>'AHT-SUP','product'=>'AHT-ITM','warehouse'=>'AHT-WH','project'=>'AHT-PRJ','sales_invoice'=>'AHT-SAL','purchase_bill'=>'AHT-PUR','receipt'=>'AHT-RCV','payment'=>'AHT-PAY','journal'=>'AHT-JRN','stock_transfer'=>'AHT-TRF'];
+ private const PREFIXES=['customer'=>'AHT-CUS','supplier'=>'AHT-SUP','product'=>'AHT-ITM','warehouse'=>'AHT-WH','project'=>'AHT-PRJ','sales_invoice'=>'AHT-SAL','purchase_bill'=>'AHT-PUR','receipt'=>'AHT-RCV','payment'=>'AHT-PAY','journal'=>'AHT-JRN','stock_transfer'=>'AHT-TRF','stock_adjustment'=>'AHT-ADJ'];
  public function next(string $type): string {
   if (!isset(self::PREFIXES[$type])) throw new RuntimeException("Unsupported document type: {$type}");
   return DB::transaction(function () use ($type): string {

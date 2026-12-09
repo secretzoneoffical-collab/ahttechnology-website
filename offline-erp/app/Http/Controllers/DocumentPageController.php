@@ -9,6 +9,9 @@ class DocumentPageController extends Controller {
   'purchase-bills'=>['title'=>'فواتير الشراء','endpoint'=>'purchase-bills','partner'=>'supplier_id','partnerLabel'=>'المورد','fields'=>[
    ['name'=>'supplier_id','label'=>'المورد','type'=>'lookup','source'=>'suppliers','required'=>true],['name'=>'warehouse_id','label'=>'المخزن','type'=>'lookup','source'=>'warehouses'],['name'=>'bill_date','label'=>'تاريخ الفاتورة','type'=>'date','required'=>true],['name'=>'due_date','label'=>'تاريخ الاستحقاق','type'=>'date'],['name'=>'supplier_reference','label'=>'رقم فاتورة المورد','type'=>'text'],['name'=>'notes','label'=>'ملاحظات','type'=>'text']
   ],'lines'=>true],
+  'stock-adjustments'=>['title'=>'تسويات المخزون','endpoint'=>'stock-adjustments','partner'=>'warehouse_id','partnerLabel'=>'المخزن','fields'=>[
+   ['name'=>'warehouse_id','label'=>'المخزن','type'=>'lookup','source'=>'warehouses','required'=>true],['name'=>'adjustment_date','label'=>'تاريخ التسوية','type'=>'date','required'=>true],['name'=>'direction','label'=>'نوع التسوية','type'=>'select','options'=>['increase'=>'زيادة مخزون','decrease'=>'نقص مخزون'],'default'=>'increase'],['name'=>'reason','label'=>'سبب التسوية','type'=>'text','required'=>true],['name'=>'notes','label'=>'ملاحظات','type'=>'text']
+  ],'lines'=>true],
   'stock-transfers'=>['title'=>'تحويلات المخازن','endpoint'=>'stock-transfers','partner'=>'from_warehouse_id','partnerLabel'=>'من مخزن إلى مخزن','fields'=>[
    ['name'=>'from_warehouse_id','label'=>'من مخزن','type'=>'lookup','source'=>'warehouses','required'=>true],['name'=>'to_warehouse_id','label'=>'إلى مخزن','type'=>'lookup','source'=>'warehouses','required'=>true],['name'=>'transfer_date','label'=>'تاريخ التحويل','type'=>'date','required'=>true],['name'=>'notes','label'=>'ملاحظات','type'=>'text']
   ],'lines'=>true],

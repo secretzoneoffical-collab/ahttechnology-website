@@ -1,10 +1,10 @@
-import { requireAdmin } from "@/lib/auth/require-admin";
+import { requireAdmin } from "@/lib/auth/require-admin";\nimport { ErpJournalForm } from "@/components/erp-document-form";\nimport { createErpManualJournal } from "../erp-actions";
 
 export const dynamic = "force-dynamic";
 const money = (value: number) => new Intl.NumberFormat("ar-EG", { style: "currency", currency: "EGP" }).format(value || 0);
 const types: Record<string,string> = { asset:"أصول", liability:"التزامات", equity:"حقوق ملكية", revenue:"إيرادات", expense:"مصروفات" };
 
-export default async function AccountingPage() {
+export default async function AccountingPage({searchParams}:{searchParams:Promise<{journal?:string}>}) {\n  const params=await searchParams;
   const { supabase } = await requireAdmin();
   const db = supabase as any;
   const [{ data: accounts, error: accountsError }, { data: journals, error: journalsError }, { data: sales }, { data: purchases }] = await Promise.all([
@@ -17,7 +17,7 @@ export default async function AccountingPage() {
   const purchaseTotal = (purchases ?? []).reduce((s:any,x:any)=>s+Number(x.total),0);
   return <main className="admin-content" dir="rtl">
     <div className="admin-page-heading"><div><span className="eyebrow">ACCOUNTING & FINANCE</span><h1>الحسابات</h1><p>دليل الحسابات والقيود المحاسبية الناتجة عن فواتير البيع والشراء.</p></div></div>
-    <section className="admin-stats">
+    {params.journal&&<p className="auth-success">تم ترحيل القيد بنجاح: {params.journal}</p>}\n    <section className="admin-stats">
       <article className="admin-stat"><span>إجمالي المبيعات المرحلة</span><strong>{money(salesTotal)}</strong></article>
       <article className="admin-stat"><span>إجمالي المشتريات المرحلة</span><strong>{money(purchaseTotal)}</strong></article>
       <article className="admin-stat"><span>عدد القيود المرحلة</span><strong>{journals?.filter((x:any)=>x.status==="posted").length ?? 0}</strong></article>

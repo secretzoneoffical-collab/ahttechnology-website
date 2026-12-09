@@ -13,7 +13,6 @@ function validate(entity: string, raw: Record<string,string>) {
   const required = (key: string, label: string) => { if (!raw[key]) errors.push(label + " مطلوب."); };
   if (entity === "projects") {
     required("customer_code","كود العميل"); required("project_name","اسم المشروع"); required("status","حالة المشروع");
-    if(raw.customer_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.customer_email)) errors.push("البريد الإلكتروني للعميل غير صحيح.");
     if(!["planned","active","on_hold","completed","cancelled"].includes(raw.status)) errors.push("حالة المشروع غير صحيحة.");
     if(raw.status==="completed" && Number(raw.progress_percent)!==100) errors.push("المشروع المكتمل يجب أن تكون نسبة إنجازه 100%.");
     const progress=Number(raw.progress_percent); if(raw.progress_percent===""||!Number.isInteger(progress)||progress<0||progress>100) errors.push("نسبة الإنجاز يجب أن تكون رقمًا صحيحًا من 0 إلى 100.");

@@ -20,6 +20,10 @@ export default async function AdminLayout({
           <Link href="/admin/requests">طلبات الخدمات</Link>
           <Link href="/admin/customers">إدارة العملاء</Link>
           <Link href="/admin/projects">إدارة المشاريع</Link>
+          <Link href="/admin/accounting">الحسابات</Link>
+          <Link href="/admin/sales">المبيعات</Link>
+          <Link href="/admin/purchases">المشتريات</Link>
+          <Link href="/admin/inventory">المخازن والأصناف</Link>
           <Link href="/dashboard">مساحة الحساب</Link>
           <Link href="/">الموقع الرئيسي</Link>
         </nav>

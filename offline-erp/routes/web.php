@@ -8,4 +8,5 @@ Route::middleware('auth')->group(function(){
  Route::get('/',DashboardController::class)->name('dashboard');
  Route::get('/health/local',fn()=>response()->json(['application'=>config('app.name'),'status'=>'ok','mode'=>'offline-lan','database'=>\\Illuminate\\Support\\Facades\\DB::connection()->getPdo()?'connected':'unavailable','time'=>now()->toIso8601String()]))->name('health.local');
  require __DIR__.'/erp.php';
+ require __DIR__.'/modules.php';
 });

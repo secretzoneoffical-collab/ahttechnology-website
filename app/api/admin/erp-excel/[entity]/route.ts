@@ -82,9 +82,9 @@ export async function POST(request: Request, context: Context) {
     if(entity==="projects") {
       const projectKeys=new Set<string>();
       for(const item of parsed) {
-        if(!item.raw.customer_email) continue;
-        const {data:customer,error}=await auth.supabase.from("customers").select("id").ilike("email",item.raw.customer_email).maybeSingle();
-        if(error||!customer) item.errors.push("لم يتم العثور على عميل بهذا البريد الإلكتروني أو البريد غير فريد.");
+        if(!item.raw.customer_code) continue;
+        const {data:customer,error}=await auth.supabase.from("customers").select("id").eq("customer_code",item.raw.customer_code).maybeSingle();
+        if(error||!customer) item.errors.push("كود العميل غير موجود أو غير فريد.");
         else {
           (item as any).customerId=customer.id;
           const importKey=customer.id+"|"+item.raw.project_name.toLowerCase(); if(projectKeys.has(importKey)) item.errors.push("المشروع مكرر داخل الملف."); projectKeys.add(importKey);

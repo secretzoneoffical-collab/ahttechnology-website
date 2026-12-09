@@ -13,7 +13,9 @@ const services = [
 ];
 
 export default async function HomePage() {
-  let hasAccountSession = false;
+  let accountHref = "/login";
+  let accountLabelEn = "Sign in";
+  let accountLabelAr = "تسجيل الدخول";
   try {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.getClaims();
@@ -21,10 +23,25 @@ export default async function HomePage() {
     if (userId) {
       const { data: profile } = await supabase
         .from("profiles")
-        .select("id")
+        .select("id, role, status")
         .eq("id", userId)
         .maybeSingle();
-      hasAccountSession = !!profile;
+      if (profile) {
+        accountHref = profile.role === "admin" && profile.status === "active" ? "/admin" : "/dashboard";
+        if (profile.status !== "active") {
+          accountLabelEn = "Account status";
+          accountLabelAr = "حالة الحساب";
+        } else if (profile.role === "admin") {
+          accountLabelEn = "Admin dashboard";
+          accountLabelAr = "لوحة الإدارة";
+        } else if (profile.role === "staff") {
+          accountLabelEn = "Staff workspace";
+          accountLabelAr = "مساحة الموظفين";
+        } else {
+          accountLabelEn = "My account";
+          accountLabelAr = "حسابي";
+        }
+      }
     }
   } catch {
     // Keep the public website available even if Auth configuration is temporarily unavailable.
@@ -44,7 +61,7 @@ export default async function HomePage() {
             <Link href="/contact"><span data-locale="en">Contact</span><span data-locale="ar">تواصل معنا</span></Link>
           </nav>
           <LanguageSwitcher />
-          <div className="hero-actions" style={{ marginTop: 0 }}><Link className="button-secondary" href={hasAccountSession ? "/dashboard" : "/login"}><span data-locale="en">{hasAccountSession ? "My account" : "Sign in"}</span><span data-locale="ar">{hasAccountSession ? "حسابي" : "تسجيل الدخول"}</span></Link><Link className="nav-cta" href="/contact"><span data-locale="en">Let’s Talk</span><span data-locale="ar">تواصل معنا</span> <span aria-hidden="true">↗</span></Link></div>
+          <div className="hero-actions" style={{ marginTop: 0 }}><Link className="button-secondary" href={accountHref}><span data-locale="en">{accountLabelEn}</span><span data-locale="ar">{accountLabelAr}</span></Link><Link className="nav-cta" href="/contact"><span data-locale="en">Let’s Talk</span><span data-locale="ar">تواصل معنا</span> <span aria-hidden="true">↗</span></Link></div>
         </div>
       </header>
 

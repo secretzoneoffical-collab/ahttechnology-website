@@ -14,14 +14,16 @@ The ERP modules are implemented in the AHT admin portal and use the existing aut
 - Receipt and payment posting is limited to available customer receivables / supplier payables and uses an active cash or bank account.
 
 ### Sales
-- Multi-line sales quotations with validity dates and per-item tax calculation.\n- Convert a quotation into a sales invoice using a selected warehouse; successful conversion marks the quote as converted.
+- Multi-line sales quotations with validity dates and per-item tax calculation.
+- Convert a quotation into a sales invoice using a selected warehouse; successful conversion marks the quote as converted.
 - Multi-line sales invoices for both stock goods and non-stock services. Service lines do not create stock movements or goods-cost entries.
 - Invoice posting is atomic: validates stock, creates stock-out movements, calculates tax, records cost of goods sold and creates a balanced journal entry.
 - Prevents sales posting when available stock is insufficient.
 
 ### Purchasing
 - Supplier master records with generated supplier codes.
-- Multi-line purchase orders.\n- Receive the remaining quantity on a purchase order into a supplier bill; successful receipt marks the order as received.
+- Multi-line purchase orders.
+- Receive the remaining quantity on a purchase order into a supplier bill; successful receipt marks the order as received.
 - Multi-line purchase bills.
 - Purchase bill posting is atomic: creates stock-in movements, updates product cost, calculates input VAT and creates a balanced journal entry.
 
@@ -88,7 +90,8 @@ A rollback-only database smoke test exercised:
 4. Purchase order creation.
 5. Balanced manual journal creation.
 6. Customer receipt and supplier payment posting.
-7. Warehouse transfer with stock balance preserved.\n8. Purchase-order receipt and quotation-to-invoice conversion.
+7. Warehouse transfer with stock balance preserved.
+8. Purchase-order receipt and quotation-to-invoice conversion.
 
 The smoke test used a transaction that was rolled back, so it did not leave test customers, suppliers, products, invoices, payments or transfers in the live database. Sequence values may have gaps because generated sequences are intentionally never reused.
 

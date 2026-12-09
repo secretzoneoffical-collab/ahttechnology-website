@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/auth/require-admin";
 import { deleteCustomerRecord } from "../delete-actions";
 import { AdminDeleteButton } from "@/components/admin-delete-button";
 import { createCustomerManually } from "./actions";
+import { CustomerExcelTools } from "@/components/admin/customer-excel-tools";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,8 @@ export default async function AdminCustomersPage({ searchParams }: { searchParam
       {params.create_error === "failed" && <p className="auth-error" role="alert">تعذر إضافة العميل. لم يتم حفظ السجل؛ راجع البيانات وصلاحيات قاعدة البيانات.</p>}
       {params.delete_error === "related" && <p className="auth-error" role="alert">لا يمكن حذف العميل لأنه مرتبط بمشروع أو سجل آخر. احذف أو انقل السجلات المرتبطة أولًا، ثم حاول مرة أخرى.</p>}
       {params.delete_error === "failed" && <p className="auth-error" role="alert">تعذر حذف العميل بسبب خطأ في قاعدة البيانات. لم يتم تأكيد الحذف.</p>}
+
+      <CustomerExcelTools />
 
       <section className="admin-panel admin-add-customer" id="add-customer">
         <div className="admin-panel-heading">

@@ -13,7 +13,7 @@ const importHeaders:Record<string,string[]> = {
  "sales-quotes":["مرجع الاستيراد — مطلوب","بريد العميل — مطلوب","كود الصنف — مطلوب","الكمية — مطلوب","سعر الوحدة — اختياري","تاريخ العرض — YYYY-MM-DD","صالح حتى — YYYY-MM-DD","ملاحظات — اختياري"],
  "purchase-orders":["مرجع الاستيراد — مطلوب","كود المورد — مطلوب","كود المخزن — مطلوب","كود الصنف — مطلوب","الكمية — مطلوب","تكلفة الوحدة — اختياري","تاريخ الأمر — YYYY-MM-DD","تاريخ التوريد المتوقع — YYYY-MM-DD","ملاحظات — اختياري"]
 };
-const safeRef=(v:string)=>/^[A-Za-z0-9._-]{1,80}$/.test(v);
+const safeRef=(v:string)=>/^[A-Za-z0-9.-]{1,80}$/.test(v);
 const validDate=(v:string)=>{if(!v)return true;if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(v))return false;const d=new Date(v+"T00:00:00Z");return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===v;};
 async function prepareDraftImport(auth:any,type:string,file:File) {
  const headers=importHeaders[type]; if(!headers) throw new Error("استيراد هذا النوع من المستندات غير متاح.");
@@ -24,7 +24,7 @@ async function prepareDraftImport(auth:any,type:string,file:File) {
  rows.slice(1).forEach((cells,index)=>{
   const rowNumber=index+2, r=cells.map(v=>String(v??"").trim());
   if(!r.some(Boolean)) return;
-  const ref=r[0]||"", errors:string[]=[];
+  const ref=(r[0]||"").toUpperCase(), errors:string[]=[];
   if(!safeRef(ref)) errors.push("مرجع الاستيراد مطلوب ويقبل الحروف الإنجليزية والأرقام والنقطة والشرطة فقط.");
   const party=type==="sales-quotes"?r[1]:r[1], warehouse=type==="purchase-orders"?r[2]:"";
   const productCode=type==="sales-quotes"?r[2]:r[3], qty=Number(type==="sales-quotes"?r[3]:r[4]), price=Number(type==="sales-quotes"?r[4]:r[5]);
@@ -52,7 +52,7 @@ async function prepareDraftImport(auth:any,type:string,file:File) {
  if(type==="sales-quotes"){
   const {data,error}=await auth.supabase.from("customers").select("id,email").in("email",partyValues.map((x:string)=>x.toLowerCase()));if(error)throw new Error("تعذر التحقق من العملاء.");for(const p of data??[]){const key=String(p.email).toLowerCase();partyMap.set(key,[...(partyMap.get(key)??[]),p]);}
  } else {
-  const {data,error}=await auth.supabase.from("erp_suppliers").select("id,supplier_code").in("supplier_code",partyValues);if(error)throw new Error("تعذر التحقق من الموردين.");for(const p of data??[])partyMap.set(p.supplier_code,p);
+  const {data,error}=await auth.supabase.from("erp_suppliers").select("id,supplier_code").eq("is_active",true).in("supplier_code",partyValues);if(error)throw new Error("تعذر التحقق من الموردين.");for(const p of data??[])partyMap.set(p.supplier_code,p);
   const warehouseCodes=[...new Set([...groups.values()].map(g=>g.warehouse))];const {data:warehouses,error:warehouseError}=await auth.supabase.from("erp_warehouses").select("id,warehouse_code").in("warehouse_code",warehouseCodes).eq("is_active",true);if(warehouseError)throw new Error("تعذر التحقق من المخازن.");for(const w of warehouses??[])warehouseMap.set(w.warehouse_code,w);
  }
  for(const group of groups.values()){

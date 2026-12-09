@@ -6,11 +6,12 @@ use App\\Http\\Controllers\\Api\\ProductCategoryController;
 use App\\Http\\Controllers\\Api\\ProductController;
 use App\\Http\\Controllers\\Api\\ProjectController;
 use App\\Http\\Controllers\\Api\\PurchaseBillController;
+use App\\Http\\Controllers\\Api\\ReportController;
 use App\\Http\\Controllers\\Api\\SalesInvoiceController;
 use App\\Http\\Controllers\\Api\\SupplierController;
 use App\\Http\\Controllers\\Api\\WarehouseController;
 use Illuminate\\Support\\Facades\\Route;
-Route::middleware('auth')->prefix('api')->name('api.')->group(function(){
+Route::prefix('api')->name('api.')->group(function(){
  Route::apiResource('customers',CustomerController::class);
  Route::apiResource('suppliers',SupplierController::class);
  Route::apiResource('products',ProductController::class);
@@ -30,4 +31,10 @@ Route::middleware('auth')->prefix('api')->name('api.')->group(function(){
  Route::get('cash-payments',[CashPaymentController::class,'index']);
  Route::post('cash-payments',[CashPaymentController::class,'store']);
  Route::post('cash-payments/{cashPayment}/post',[CashPaymentController::class,'post']);
+ Route::get('reports/customer-balances',[ReportController::class,'customerBalances']);
+ Route::get('reports/supplier-balances',[ReportController::class,'supplierBalances']);
+ Route::get('reports/trial-balance',[ReportController::class,'trialBalance']);
+ Route::get('reports/income-statement',[ReportController::class,'incomeStatement']);
+ Route::get('reports/stock-balances',[ReportController::class,'stockBalances']);
+ Route::get('reports/vat-summary',[ReportController::class,'vatSummary']);
 });

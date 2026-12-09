@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { deleteCustomerRecord } from "../delete-actions";
+import { AdminDeleteButton } from "@/components/admin-delete-button";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +41,7 @@ export default async function AdminCustomersPage() {
         ) : (
           <div className="admin-table-wrap">
             <table className="admin-table">
-              <thead><tr><th>العميل</th><th>نوع الحساب</th><th>بيانات التواصل</th><th>الحالة</th><th>تاريخ الإضافة</th><th>الملف</th></tr></thead>
+              <thead><tr><th>العميل</th><th>نوع الحساب</th><th>بيانات التواصل</th><th>الحالة</th><th>تاريخ الإضافة</th><th>الملف</th><th>حذف</th></tr></thead>
               <tbody>
                 {customers.map((customer) => (
                   <tr key={customer.id}>
@@ -49,6 +51,7 @@ export default async function AdminCustomersPage() {
                     <td><span className={customer.status === "active" ? "admin-status active" : "admin-role"}>{statusLabels[customer.status] || customer.status}</span></td>
                     <td>{new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium" }).format(new Date(customer.created_at))}</td>
                     <td><Link className="auth-link" href={`/admin/customers/${customer.id}`}>فتح الملف ←</Link></td>
+                    <td><AdminDeleteButton action={deleteCustomerRecord} recordId={customer.id} label="حذف العميل" /></td>
                   </tr>
                 ))}
               </tbody>

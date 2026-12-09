@@ -33,7 +33,7 @@ export default async function AdminProjectsPage() {
           <form action={createProject} className="project-create-form">
             <label>العميل<select name="customer_id" required defaultValue=""><option value="" disabled>اختر العميل</option>{customers.map((c) => <option key={c.id} value={c.id}>{c.company_name || c.full_name} — {c.full_name}</option>)}</select></label>
             <label>اسم المشروع<input name="name" required maxLength={160} placeholder="مثال: تطوير نظام إدارة المخزون" /></label>
-            <label>كود المشروع<input name="project_code" required maxLength={40} placeholder="AHT-2026-001" /></label>
+            <p className="admin-note">كود المشروع بيتولد تلقائيًا عند الحفظ.</p>
             <label>وصف المشروع<textarea name="description" rows={3} maxLength={5000} /></label>
             <div className="project-date-fields"><label>تاريخ البداية<input type="date" name="start_date" /></label><label>موعد التسليم<input type="date" name="due_date" /></label></div>
             <button className="button-primary" type="submit">إنشاء المشروع</button>

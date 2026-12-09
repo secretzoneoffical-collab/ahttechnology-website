@@ -68,7 +68,7 @@ export type Database = {
           alternate_phone?: string | null
           company_name?: string | null
           created_at?: string
-          customer_code: string
+          customer_code?: string
           customer_type?: string
           email?: string | null
           full_name: string
@@ -169,7 +169,7 @@ export type Database = {
           description: string
           entry_date?: string
           id?: string
-          journal_code: string
+          journal_code?: string
           posted_at?: string | null
           source_id?: string | null
           source_type?: string | null
@@ -298,7 +298,7 @@ export type Database = {
           is_active?: boolean
           is_taxable?: boolean
           notes?: string | null
-          product_code: string
+          product_code?: string
           product_name: string
           product_type?: string
           reorder_level?: number
@@ -418,7 +418,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          bill_code: string
+          bill_code?: string
           bill_date?: string
           created_at?: string
           created_by: string
@@ -563,7 +563,7 @@ export type Database = {
           expected_date?: string | null
           id?: string
           notes?: string | null
-          order_code: string
+          order_code?: string
           order_date?: string
           status?: string
           subtotal?: number
@@ -703,7 +703,7 @@ export type Database = {
           customer_id: string
           due_date?: string | null
           id?: string
-          invoice_code: string
+          invoice_code?: string
           invoice_date?: string
           journal_entry_id?: string | null
           notes?: string | null
@@ -841,7 +841,7 @@ export type Database = {
           customer_id: string
           id?: string
           notes?: string | null
-          quote_code: string
+          quote_code?: string
           quote_date?: string
           status?: string
           subtotal?: number
@@ -975,7 +975,7 @@ export type Database = {
           notes?: string | null
           opening_balance?: number
           phone?: string | null
-          supplier_code: string
+          supplier_code?: string
           supplier_name: string
           tax_number?: string | null
           updated_at?: string
@@ -1014,7 +1014,7 @@ export type Database = {
           is_active?: boolean
           location?: string | null
           manager_name?: string | null
-          warehouse_code: string
+          warehouse_code?: string
           warehouse_name: string
         }
         Update: {
@@ -1364,7 +1364,7 @@ export type Database = {
           id?: string
           name: string
           progress_percent?: number
-          project_code: string
+          project_code?: string
           start_date?: string | null
           status?: string
           updated_at?: string
@@ -1424,7 +1424,7 @@ export type Database = {
           last_contacted_at?: string | null
           message: string
           phone: string
-          request_code: string
+          request_code?: string
           service_type: string
           source?: string
           status?: string

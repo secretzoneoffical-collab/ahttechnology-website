@@ -25,8 +25,8 @@ function parseRows(rows: string[][]) {
     if (row.tax_number && row.tax_number.length > 100) errors.push("الرقم الضريبي أطول من المسموح.");
     if (row.address && row.address.length > 1000) errors.push("العنوان أطول من المسموح.");
     if (row.notes && row.notes.length > 5000) errors.push("الملاحظات أطول من المسموح.");
-    return { rowNumber: index + 2, data: row, errors };
-  }).filter(x => Object.values(x.data).some(v => v !== null && v !== ""));
+    return { rowNumber: index + 2, data: row, errors, hasInput: keys.some(key => raw[key] !== "") };
+  }).filter(x => x.hasInput);
   const emails = new Set<string>(); const identities = new Set<string>();
   for (const item of data) {
     if (item.data.email) { if (emails.has(item.data.email)) item.errors.push("البريد الإلكتروني مكرر داخل الملف."); emails.add(item.data.email); }

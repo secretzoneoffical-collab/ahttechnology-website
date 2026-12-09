@@ -142,3 +142,66 @@ export async function unlinkCustomerAccount(formData: FormData) {
   revalidatePath("/dashboard");
   redirect("/admin/customers/" + customerId + "?unlinked=1");
 }
+
+
+export async function createCustomerManually(formData: FormData) {
+  const customerType = String(formData.get("customer_type") ?? "individual");
+  const fullName = String(formData.get("full_name") ?? "").trim();
+  const companyName = String(formData.get("company_name") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const phone = String(formData.get("phone") ?? "").trim();
+  const alternatePhone = String(formData.get("alternate_phone") ?? "").trim();
+  const taxNumber = String(formData.get("tax_number") ?? "").trim();
+  const address = String(formData.get("address") ?? "").trim();
+  const notes = String(formData.get("notes") ?? "").trim();
+
+  if (!["individual", "company"].includes(customerType)
+      || fullName.length < 2 || fullName.length > 160
+      || (customerType === "company" && companyName.length < 2)
+      || (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))
+      || email.length > 255
+      || phone.length < 7 || phone.length > 30
+      || alternatePhone.length > 30 || taxNumber.length > 100
+      || address.length > 1000 || notes.length > 5000) {
+    redirect("/admin/customers?create_error=invalid");
+  }
+
+  const supabase = await requireActiveAdmin();
+
+  if (email) {
+    const { data: duplicate, error: duplicateError } = await supabase
+      .from("customers")
+      .select("id")
+      .ilike("email", email)
+      .limit(1)
+      .maybeSingle();
+    if (duplicateError) redirect("/admin/customers?create_error=failed");
+    if (duplicate) redirect("/admin/customers?create_error=duplicate");
+  }
+
+  const { data: customer, error } = await supabase
+    .from("customers")
+    .insert({
+      customer_type: customerType,
+      full_name: fullName,
+      company_name: customerType === "company" ? companyName : null,
+      email: email || null,
+      phone,
+      alternate_phone: alternatePhone || null,
+      tax_number: taxNumber || null,
+      address: address || null,
+      notes: notes || null,
+      status: "prospect",
+      source: "manual"
+    })
+    .select("id")
+    .single();
+
+  if (error || !customer) {
+    redirect("/admin/customers?create_error=failed");
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/customers");
+  redirect("/admin/customers?created=1");
+}

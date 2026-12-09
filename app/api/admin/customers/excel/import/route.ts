@@ -18,7 +18,8 @@ function parseRows(rows: string[][]) {
     if (!["individual","company"].includes(type)) errors.push("نوع العميل يجب أن يكون فرد أو شركة.");
     if (row.full_name.length < 2 || row.full_name.length > 160) errors.push("اسم العميل مطلوب (2 إلى 160 حرفًا).");
     if (type === "company" && (!row.company_name || row.company_name.length < 2)) errors.push("اسم الشركة مطلوب لحساب الشركة.");
-    if (row.email && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email) || row.email.length > 255)) errors.push("البريد الإلكتروني غير صحيح.");
+    if (row.company_name && row.company_name.length > 180) errors.push("اسم الشركة أطول من 180 حرفًا.");
+    if (row.email && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email) || row.email.length > 254)) errors.push("البريد الإلكتروني غير صحيح.");
     if (row.phone.length < 7 || row.phone.length > 30) errors.push("رقم الهاتف مطلوب (7 إلى 30 حرفًا).");
     if (row.alternate_phone && row.alternate_phone.length > 30) errors.push("الهاتف البديل أطول من المسموح.");
     if (row.tax_number && row.tax_number.length > 100) errors.push("الرقم الضريبي أطول من المسموح.");

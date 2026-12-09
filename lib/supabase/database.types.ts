@@ -543,6 +543,7 @@ export type Database = {
           created_by: string
           due_date: string | null
           id: string
+          project_id: string | null
           journal_entry_id: string | null
           notes: string | null
           posted_at: string | null
@@ -562,6 +563,7 @@ export type Database = {
           created_by: string
           due_date?: string | null
           id?: string
+          project_id?: string | null
           journal_entry_id?: string | null
           notes?: string | null
           posted_at?: string | null
@@ -580,6 +582,7 @@ export type Database = {
           created_by?: string
           due_date?: string | null
           id?: string
+          project_id?: string | null
           journal_entry_id?: string | null
           notes?: string | null
           posted_at?: string | null
@@ -592,6 +595,13 @@ export type Database = {
           warehouse_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "erp_purchase_bills_project_id_fkey",
+            columns: ["project_id"],
+            isOneToOne: false,
+            referencedRelation: "projects",
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "erp_purchase_bills_journal_entry_id_fkey"
             columns: ["journal_entry_id"]
@@ -836,6 +846,7 @@ export type Database = {
           customer_id: string
           due_date: string | null
           id: string
+          project_id: string | null
           invoice_code: string
           invoice_date: string
           journal_entry_id: string | null
@@ -855,6 +866,7 @@ export type Database = {
           customer_id: string
           due_date?: string | null
           id?: string
+          project_id?: string | null
           invoice_code?: string
           invoice_date?: string
           journal_entry_id?: string | null
@@ -873,6 +885,7 @@ export type Database = {
           customer_id?: string
           due_date?: string | null
           id?: string
+          project_id?: string | null
           invoice_code?: string
           invoice_date?: string
           journal_entry_id?: string | null
@@ -885,6 +898,13 @@ export type Database = {
           warehouse_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "erp_sales_invoices_project_id_fkey",
+            columns: ["project_id"],
+            isOneToOne: false,
+            referencedRelation: "projects",
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "erp_sales_invoices_customer_id_fkey"
             columns: ["customer_id"]

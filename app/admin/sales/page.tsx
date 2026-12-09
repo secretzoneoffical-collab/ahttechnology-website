@@ -11,7 +11,7 @@ export default async function SalesPage({searchParams}:{searchParams:Promise<{cr
   const [{data:customers},{data:warehouses},{data:products},{data:invoices,error},{data:quotes}] = await Promise.all([
     db.from("customers").select("id,full_name,company_name").order("full_name"),
     db.from("erp_warehouses").select("id,warehouse_name").eq("is_active",true).order("warehouse_name"),
-    db.from("erp_products").select("id,product_code,product_name,sale_price").eq("is_active",true).eq("product_type","goods").order("product_name"),
+    db.from("erp_products").select("id,product_code,product_name,sale_price").eq("is_active",true).order("product_name"),
     db.from("erp_sales_invoices").select("id,invoice_code,invoice_date,status,subtotal,tax_total,total,customers(full_name,company_name)").order("created_at",{ascending:false}).limit(100),
     db.from("erp_sales_quotes").select("id,quote_code,quote_date,valid_until,status,total,customers(full_name,company_name)").order("created_at",{ascending:false}).limit(100)
   ]);

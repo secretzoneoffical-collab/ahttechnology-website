@@ -19,7 +19,7 @@ export default async function SalesPage({searchParams}:{searchParams:Promise<{cr
   const partyOptions=(customers??[]).map((c:any)=>({id:c.id,label:c.company_name?c.company_name+" — "+c.full_name:c.full_name}));
   const productOptions=(products??[]).map((p:any)=>({id:p.id,label:p.product_code+" — "+p.product_name,price:Number(p.sale_price)}));
   const warehouseOptions=(warehouses??[]).map((w:any)=>({id:w.id,label:w.warehouse_name}));
-  const projectOptions=(projects??[]).map((p:any)=>({id:p.id,label:p.project_code+" — "+p.name}));
+  const projectOptions=(projects??[]).map((p:any)=>({id:p.id,label:p.project_code+" — "+p.name,customer_id:p.customer_id}));
   return <main className="admin-content" dir="rtl">
     <div className="admin-page-heading"><div><span className="eyebrow">SALES MANAGEMENT</span><h1>المبيعات</h1><p>عروض الأسعار وفواتير البيع وترحيل الإيراد والضريبة وتكلفة البضاعة وحركة الصرف من المخزن.</p></div><span className="admin-count">{invoices?.length??0} فاتورة</span></div>
     {params.created&&<p className="auth-success">تم ترحيل فاتورة البيع بنجاح: {params.created}</p>}

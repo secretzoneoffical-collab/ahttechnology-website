@@ -65,6 +65,8 @@ export type Database = {
           full_name: string
           id: string
           notes: string | null
+          tax_number: string | null
+          address: string | null
           phone: string
           source: string
           status: string
@@ -81,6 +83,8 @@ export type Database = {
           full_name: string
           id?: string
           notes?: string | null
+          tax_number?: string | null
+          address?: string | null
           phone: string
           source?: string
           status?: string
@@ -96,6 +100,8 @@ export type Database = {
           full_name?: string
           id?: string
           notes?: string | null
+          tax_number?: string | null
+          address?: string | null
           phone?: string
           source?: string
           status?: string

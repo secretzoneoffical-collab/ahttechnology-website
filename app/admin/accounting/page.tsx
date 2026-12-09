@@ -1,3 +1,4 @@
+import { ErpExcelTools } from "@/components/admin/erp-excel-tools";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { ErpCashTransactionForm, ErpJournalForm } from "@/components/erp-document-form";
 import { createErpManualJournal, postErpCashTransaction } from "../erp-actions";
@@ -28,6 +29,8 @@ export default async function AccountingPage({searchParams}:{searchParams:Promis
   const accountOptions=(accounts??[]).filter((a:any)=>a.is_active).map((a:any)=>({id:a.id,label:a.account_code+" — "+a.account_name}));
   const cashOptions=(accounts??[]).filter((a:any)=>a.is_active&&["1101","1102"].includes(a.account_code)).map((a:any)=>({id:a.id,label:a.account_code+" — "+a.account_name}));
   return <main className="admin-content" dir="rtl">
+    <ErpExcelTools entity="accounts" title="دليل الحسابات" />
+
     <div className="admin-page-heading"><div><span className="eyebrow">ACCOUNTING & FINANCE</span><h1>الحسابات</h1><p>دليل الحسابات والقيود والسندات وأرصدة العملاء والموردين.</p></div></div>
     {params.journal&&<p className="auth-success">تم ترحيل القيد بنجاح: {params.journal}</p>}
     {params.cash&&<p className="auth-success">تم ترحيل السند بنجاح: {params.cash}</p>}

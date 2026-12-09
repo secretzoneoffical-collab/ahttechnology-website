@@ -1,18 +1,22 @@
 <?php
 
+use App\\Http\\Controllers\\Auth\\AuthenticatedSessionController;
 use Illuminate\\Support\\Facades\\Route;
 
-Route::get('/', function () {
-    return view('dashboard');
-})->middleware('auth')->name('dashboard');
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:10,1')->name('login.store');
+});
 
-Route::view('/login', 'auth.login')->middleware('guest')->name('login');
+Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth')->name('logout');
 
-Route::get('/health/local', function () {
-    return response()->json([
+Route::middleware('auth')->group(function () {
+    Route::get('/', fn () => view('dashboard'))->name('dashboard');
+    Route::get('/health/local', fn () => response()->json([
         'application' => config('app.name'),
         'status' => 'ok',
         'mode' => 'offline-lan',
+        'database' => \\Illuminate\\Support\\Facades\\DB::connection()->getPdo() ? 'connected' : 'unavailable',
         'time' => now()->toIso8601String(),
-    ]);
-})->name('health.local');
+    ]))->name('health.local');
+});

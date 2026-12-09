@@ -49,7 +49,7 @@ async function prepareDraftImport(auth:any,type:string,file:File) {
  const partyValues=[...new Set([...groups.values()].map(g=>g.party))], productCodes=[...new Set([...groups.values()].flatMap(g=>g.items.map((i:any)=>i.productCode)))];
  const productMap=new Map<string,any>();
  for(let i=0;i<productCodes.length;i+=200){const {data,error}=await auth.supabase.from("erp_products").select("id,product_code,product_type,is_active,sale_price,cost_price").in("product_code",productCodes.slice(i,i+200));if(error)throw new Error("تعذر التحقق من الأصناف.");for(const p of data??[])productMap.set(p.product_code,p);}
- let partyMap=new Map<string,any>(),warehouseMap=new Map<string,any>();
+ const partyMap=new Map<string,any>(),warehouseMap=new Map<string,any>();
  if(type==="sales-quotes"){
   const {data,error}=await auth.supabase.from("customers").select("id,customer_code").in("customer_code",partyValues);if(error)throw new Error("تعذر التحقق من العملاء.");for(const p of data??[])partyMap.set(p.customer_code,[...(partyMap.get(p.customer_code)??[]),p]);
  } else {

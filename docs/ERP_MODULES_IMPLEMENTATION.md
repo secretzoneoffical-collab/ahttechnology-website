@@ -50,11 +50,16 @@ Views:
 - `erp_stock_balances`
 - `erp_customer_balances`
 - `erp_supplier_balances`
+- `erp_trial_balance`
+- `erp_vat_summary`
+- `erp_income_statement`
 
 Posting functions:
 - `erp_create_sales_quote`
+- `erp_convert_sales_quote_to_invoice`
 - `erp_post_sales_invoice`
 - `erp_create_purchase_order`
+- `erp_convert_purchase_order_to_bill`
 - `erp_post_purchase_bill`
 - `erp_create_manual_journal`
 - `erp_post_cash_transaction`
@@ -92,10 +97,11 @@ A rollback-only database smoke test exercised:
 6. Customer receipt and supplier payment posting.
 7. Warehouse transfer with stock balance preserved.
 8. Purchase-order receipt and quotation-to-invoice conversion.
+9. Service invoice posting without stock movements.
 
 The smoke test used a transaction that was rolled back, so it did not leave test customers, suppliers, products, invoices, payments or transfers in the live database. Sequence values may have gaps because generated sequences are intentionally never reused.
 
-The latest Vercel preview build previously passed TypeScript checks and production compilation. Service-item support and document-conversion UI were added afterward and are pending the current preview build.
+The last successful preview build passed TypeScript checks and production compilation. The latest service-item, document-conversion and financial-report additions are pending the current preview build.
 
 ## Remaining work before calling this a full ERP
 
@@ -105,7 +111,7 @@ The current delivery is a working core, not a finished statutory accounting pack
 - Opening balances and controlled stock adjustments / physical stock counts.
 - Detailed customer and supplier statements, ageing, due-date tracking and credit limits.
 - Cash/bank reconciliation and bank statement import.
-- Full trial balance, income statement, balance sheet, cash-flow and VAT reports.
+- Full balance sheet, cash-flow, and tax-return reports (trial balance, income statement and VAT summary views are now available in the current core).
 - Fiscal periods, closing controls, audit trail and immutable reversal workflows.
 - Costing policy selection (currently uses the product's stored cost price, not weighted-average/FIFO valuation).
 - More extensive permission, concurrency, negative-stock and accounting regression tests.

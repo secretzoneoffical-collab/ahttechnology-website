@@ -109,7 +109,7 @@ Implementation is committed to `feature/aht-erp-core-modules` and remains undepl
 - A dependency-free server-side XLSX reader/writer based on Node.js ZIP/deflate primitives is present in `lib/erp/xlsx-lite.ts`.
 - Customers: dedicated template, export, preview, row validation and explicit confirmation.
 - Suppliers, products, warehouses, chart of accounts and projects: dedicated per-page templates, exports, preview and explicit import confirmation. Chart-of-accounts import resolves an optional parent account by its existing account code; import parent accounts first.
-- Projects resolve the customer by email and reject missing/ambiguous customer matches and duplicate project names for that customer.
+- Projects resolve the customer by its generated CRM customer code and reject missing/ambiguous customer matches and duplicate project names for that customer.
 - Accounting exports trial balance, income statement, customer/supplier balances, journal book, VAT summary and receipt/payment vouchers. Inventory exports calculated stock balances.
 - Sales and purchasing pages export document headers and item rows for quotes, invoices, purchase orders and bills.
 - Master-data imports are limited to 1,000 rows and 5 MB, reject formula cells, macro/external-link content, and validate duplicate keys where configured. System-generated IDs/document codes are not imported; generated customer/supplier/product/warehouse/project codes are included as export-only reference columns for linking other templates.

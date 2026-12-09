@@ -1,0 +1,146 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+async function adminContext() {
+  const supabase = await createClient();
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) redirect("/login?next=/admin");
+  const { data: profile } = await supabase.from("profiles").select("role,status").eq("id", user.id).maybeSingle();
+  if (!profile || profile.role !== "admin" || profile.status !== "active") redirect("/dashboard");
+  return { supabase: supabase as any, user };
+}
+
+function textValue(formData: FormData, key: string) {
+  return String(formData.get(key) ?? "").trim();
+}
+function numberValue(formData: FormData, key: string, fallback = 0) {
+  const value = Number(formData.get(key));
+  return Number.isFinite(value) ? value : fallback;
+}
+function parseItems(formData: FormData, priceKey: "unit_price" | "unit_cost") {
+  const raw = textValue(formData, "items_json");
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { throw new Error("بيانات الأصناف غير صحيحة."); }
+  if (!Array.isArray(parsed) || parsed.length < 1 || parsed.length > 50) throw new Error("أضف صنفًا واحدًا على الأقل وبحد أقصى 50 صنفًا.");
+  return parsed.map((item: any) => {
+    const product_id = String(item.product_id ?? "");
+    const quantity = Number(item.quantity);
+    const price = Number(item[priceKey]);
+    if (!/^[0-9a-f-]{36}$/i.test(product_id) || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(price) || price < 0) {
+      throw new Error("راجع الصنف والكمية والسعر في كل بند.");
+    }
+    return { product_id, quantity, [priceKey]: price };
+  });
+}
+
+export async function createErpSupplier(formData: FormData) {
+  const { supabase } = await adminContext();
+  const supplier_name = textValue(formData, "supplier_name");
+  if (supplier_name.length < 2) throw new Error("اسم المورد مطلوب.");
+  const { error } = await supabase.from("erp_suppliers").insert({
+    supplier_name,
+    company_name: textValue(formData, "company_name") || null,
+    tax_number: textValue(formData, "tax_number") || null,
+    phone: textValue(formData, "phone") || null,
+    email: textValue(formData, "email") || null,
+    address: textValue(formData, "address") || null
+  });
+  if (error) throw new Error("تعذر حفظ المورد: " + error.message);
+  revalidatePath("/admin/purchases");
+}
+
+export async function createErpWarehouse(formData: FormData) {
+  const { supabase } = await adminContext();
+  const warehouse_name = textValue(formData, "warehouse_name");
+  if (warehouse_name.length < 2) throw new Error("اسم المخزن مطلوب.");
+  const { error } = await supabase.from("erp_warehouses").insert({
+    warehouse_name,
+    location: textValue(formData, "location") || null,
+    manager_name: textValue(formData, "manager_name") || null
+  });
+  if (error) throw new Error("تعذر حفظ المخزن: " + error.message);
+  revalidatePath("/admin/inventory");
+  revalidatePath("/admin/sales");
+  revalidatePath("/admin/purchases");
+}
+
+export async function createErpProduct(formData: FormData) {
+  const { supabase } = await adminContext();
+  const product_name = textValue(formData, "product_name");
+  const sale_price = numberValue(formData, "sale_price");
+  const cost_price = numberValue(formData, "cost_price");
+  const tax_rate = numberValue(formData, "tax_rate", 14);
+  const reorder_level = numberValue(formData, "reorder_level");
+  if (product_name.length < 2 || sale_price < 0 || cost_price < 0 || tax_rate < 0 || tax_rate > 100 || reorder_level < 0) {
+    throw new Error("راجع بيانات الصنف والأسعار والضريبة.");
+  }
+  let category_id: string | null = null;
+  const category_name = textValue(formData, "category_name");
+  if (category_name) {
+    const { data: category, error: categoryError } = await supabase.from("erp_product_categories").upsert({ category_name }, { onConflict: "category_name" }).select("id").single();
+    if (categoryError || !category) throw new Error("تعذر حفظ تصنيف الصنف.");
+    category_id = category.id;
+  }
+  const { error } = await supabase.from("erp_products").insert({
+    product_name,
+    barcode: textValue(formData, "barcode") || null,
+    category_id,
+    product_type: "goods",
+    unit_name: textValue(formData, "unit_name") || "قطعة",
+    sale_price,
+    cost_price,
+    tax_rate,
+    is_taxable: formData.get("is_taxable") === "on",
+    reorder_level
+  });
+  if (error) throw new Error("تعذر حفظ الصنف: " + error.message);
+  revalidatePath("/admin/inventory");
+  revalidatePath("/admin/sales");
+  revalidatePath("/admin/purchases");
+}
+
+export async function postErpSalesInvoice(formData: FormData) {
+  const { supabase } = await adminContext();
+  const customer_id = textValue(formData, "customer_id");
+  const warehouse_id = textValue(formData, "warehouse_id");
+  if (!customer_id || !warehouse_id) throw new Error("اختر العميل والمخزن.");
+  const items = parseItems(formData, "unit_price");
+  const { data, error } = await supabase.rpc("erp_post_sales_invoice", {
+    p_customer_id: customer_id,
+    p_warehouse_id: warehouse_id,
+    p_invoice_date: textValue(formData, "document_date") || null,
+    p_due_date: textValue(formData, "due_date") || null,
+    p_notes: textValue(formData, "notes") || null,
+    p_items: items
+  });
+  if (error) throw new Error("تعذر ترحيل فاتورة البيع: " + error.message);
+  revalidatePath("/admin/sales");
+  revalidatePath("/admin/inventory");
+  revalidatePath("/admin/accounting");
+  redirect("/admin/sales?created=" + encodeURIComponent(data?.[0]?.invoice_code ?? "1"));
+}
+
+export async function postErpPurchaseBill(formData: FormData) {
+  const { supabase } = await adminContext();
+  const supplier_id = textValue(formData, "supplier_id");
+  const warehouse_id = textValue(formData, "warehouse_id");
+  if (!supplier_id || !warehouse_id) throw new Error("اختر المورد والمخزن.");
+  const items = parseItems(formData, "unit_cost");
+  const { data, error } = await supabase.rpc("erp_post_purchase_bill", {
+    p_supplier_id: supplier_id,
+    p_warehouse_id: warehouse_id,
+    p_supplier_invoice_number: textValue(formData, "supplier_invoice_number") || null,
+    p_bill_date: textValue(formData, "document_date") || null,
+    p_due_date: textValue(formData, "due_date") || null,
+    p_notes: textValue(formData, "notes") || null,
+    p_items: items
+  });
+  if (error) throw new Error("تعذر ترحيل فاتورة الشراء: " + error.message);
+  revalidatePath("/admin/purchases");
+  revalidatePath("/admin/inventory");
+  revalidatePath("/admin/accounting");
+  redirect("/admin/purchases?created=" + encodeURIComponent(data?.[0]?.bill_code ?? "1"));
+}

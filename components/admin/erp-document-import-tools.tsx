@@ -10,7 +10,7 @@ export function ErpDocumentImportTools({type,title}:{type:"sales-quotes"|"purcha
   try{const fd=new FormData();fd.set("file",file);fd.set("type",type);fd.set("action",action);const res=await fetch("/api/admin/erp-excel/documents",{method:"POST",body:fd});const data=await res.json();
    if(!res.ok)throw new Error(data.error||"تعذر تنفيذ العملية.");
    if(action==="preview"){setRows(data.rows||[]);setDocs(data.documents||[]);setMessage(`المعاينة: ${data.validCount} مستند صالح و${data.errorCount} مستند يحتاج مراجعة.`);}
-   else{setRows([]);setDocs([]);setFile(null);setMessage(`تم إنشاء ${data.imported} مستند كمسودة.${data.failed?` تعذر إنشاء: ${(data.failures||[]).map((f:any)=>f.ref+" ("+f.error+")").join("؛ ")}.`:""} ${data.notice||""}`);if(!data.failed)window.location.reload();}
+   else{setRows([]);setDocs([]);setFile(null);setMessage(`تم إنشاء ${data.imported} مستند كمسودة.${data.failed?` تعذر إنشاء: ${(data.failures||[]).map((f:{ref:string;error:string})=>f.ref+" ("+f.error+")").join("؛ ")}.`:""} ${data.notice||""}`);if(!data.failed)window.location.reload();}
   }catch(e){setMessage(e instanceof Error?e.message:"حدث خطأ.");}finally{setBusy(false);}
  }
  return <section className="admin-panel"><div className="admin-panel-heading"><h2>استيراد {title} من Excel</h2><p>الاستيراد ينشئ مسودات فقط. لن يتم ترحيل قيد محاسبي أو تغيير المخزون تلقائيًا.</p></div>

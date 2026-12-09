@@ -1,0 +1,4 @@
+export function ErpDocumentExports({area}:{area:"sales"|"purchases"}) {
+ const links=area==="sales"?[["sales-quotes","تصدير عروض الأسعار"],["sales-invoices","تصدير فواتير المبيعات"]]:[["purchase-orders","تصدير أوامر الشراء"],["purchase-bills","تصدير فواتير المشتريات"]];
+ return <section className="admin-panel"><div className="admin-panel-heading"><h2>تصدير مستندات {area==="sales"?"المبيعات":"المشتريات"}</h2><p>تصدير المستندات وبنودها في ملف Excel واحد. الاستيراد المباشر للمستندات المالية غير مفعّل حتى تكتمل آلية منع التكرار والترحيل الآمن.</p></div><div style={{display:"flex",gap:10,flexWrap:"wrap"}}>{links.map(([key,label])=><a className="button-secondary" key={key} href={`/api/admin/erp-excel/documents?type=${key}`}>{label}</a>)}</div></section>;
+}

@@ -29,7 +29,7 @@ function LoginForm() {
         email: email.trim(),
         password
       });
-      const { error: signInError } = await Promise.race([
+      const { data: signInData, error: signInError } = await Promise.race([
         signInPromise,
         new Promise<never>((_, reject) => {
           timeoutId = window.setTimeout(() => reject(new Error("LOGIN_TIMEOUT")), 20000);
@@ -50,11 +50,24 @@ function LoginForm() {
         return;
       }
 
-      const requestedNext = searchParams.get("next") || "/dashboard";
-      const safeNext = requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\")
+      const requestedNext = searchParams.get("next");
+      const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\")
         ? requestedNext
-        : "/dashboard";
-      router.replace(safeNext);
+        : null;
+
+      let defaultDestination = "/dashboard";
+      if (!safeNext && signInData.user?.id) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("role, status")
+          .eq("id", signInData.user.id)
+          .maybeSingle();
+        if (profile?.role === "admin" && profile.status === "active") {
+          defaultDestination = "/admin";
+        }
+      }
+
+      router.replace(safeNext || defaultDestination);
       router.refresh();
     } catch (error) {
       const timedOut = error instanceof Error && error.message === "LOGIN_TIMEOUT";

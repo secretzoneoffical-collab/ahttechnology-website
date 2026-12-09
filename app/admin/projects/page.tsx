@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { createProject } from "./actions";
+import { deleteProjectRecord } from "../delete-actions";
+import { AdminDeleteButton } from "@/components/admin-delete-button";
 
 export const dynamic = "force-dynamic";
 
@@ -41,10 +43,10 @@ export default async function AdminProjectsPage() {
       <section className="admin-panel project-list-panel">
         <div className="admin-panel-heading"><h2>كل المشاريع</h2><p>قائمة المشاريع المسجلة في AHT.</p></div>
         {error ? <p className="auth-error">تعذر تحميل المشاريع. تأكد من تطبيق Migration وإعداد الصلاحيات.</p> : !projects?.length ? <div className="admin-empty"><strong>لا توجد مشاريع حتى الآن</strong><span>أنشئ أول مشروع من النموذج بالأعلى.</span></div> : (
-          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>الكود</th><th>المشروع</th><th>العميل</th><th>الحالة</th><th>التقدم</th><th>التسليم</th><th></th></tr></thead><tbody>
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>الكود</th><th>المشروع</th><th>العميل</th><th>الحالة</th><th>التقدم</th><th>التسليم</th><th>إجراءات</th></tr></thead><tbody>
             {projects.map((p) => {
               const customer = Array.isArray(p.customers) ? p.customers[0] : p.customers;
-              return <tr key={p.id}><td dir="ltr">{p.project_code}</td><td>{p.name}</td><td>{customer?.company_name || customer?.full_name || "—"}</td><td>{statusLabels[p.status] || p.status}</td><td><div className="project-progress"><span>{p.progress_percent}%</span><i><b style={{width: p.progress_percent + "%"}} /></i></div></td><td>{p.due_date || "—"}</td><td><Link href={"/admin/projects/" + p.id}>التفاصيل ←</Link></td></tr>;
+              return <tr key={p.id}><td dir="ltr">{p.project_code}</td><td>{p.name}</td><td>{customer?.company_name || customer?.full_name || "—"}</td><td>{statusLabels[p.status] || p.status}</td><td><div className="project-progress"><span>{p.progress_percent}%</span><i><b style={{width: p.progress_percent + "%"}} /></i></div></td><td>{p.due_date || "—"}</td><td><Link href={"/admin/projects/" + p.id}>التفاصيل ←</Link><AdminDeleteButton action={deleteProjectRecord} recordId={p.id} label="حذف المشروع" confirmMessage="سيتم حذف المشروع وكل المهام والمراحل والتحديثات والملفات المرتبطة به. هل تريد المتابعة؟" /></td></tr>;
             })}
           </tbody></table></div>
         )}

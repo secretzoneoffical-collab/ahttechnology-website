@@ -382,3 +382,23 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .signup-footnote { margin-top:16px; font-size:11px; }
 
 .admin-status.pending { color:#f3ce82; background:rgba(243,186,80,.1); }
+
+/* AHT ERP modules */
+.erp-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.erp-form-grid label,.erp-line-row label,.erp-journal-line label { display:grid; gap:7px; color:#cbd8e7; font-size:12px; }
+.erp-form-grid input,.erp-form-grid select,.erp-line-row input,.erp-line-row select,.erp-journal-line input,.erp-journal-line select,.erp-document-form textarea {
+  width:100%; min-width:0; padding:10px 11px; border:1px solid var(--line); border-radius:8px; background:#081321; color:white; font:inherit; font-size:13px;
+}
+.erp-form-grid input:focus,.erp-form-grid select:focus,.erp-line-row input:focus,.erp-line-row select:focus,.erp-journal-line input:focus,.erp-journal-line select:focus { outline:1px solid var(--blue); }
+.erp-lines-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:20px 0 12px; color:#eaf2fb; font-size:14px; }
+.erp-lines-heading button { cursor:pointer; }
+.erp-line-list { display:grid; gap:10px; }
+.erp-line-row { display:grid; grid-template-columns:minmax(180px,2fr) minmax(100px,.7fr) minmax(120px,.8fr) auto; align-items:end; gap:10px; padding:13px; border:1px solid var(--line); border-radius:10px; background:rgba(255,255,255,.02); }
+.erp-document-total { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:14px; border:1px solid rgba(54,213,232,.2); border-radius:10px; background:rgba(37,136,245,.06); color:#b9c8d9; font-size:12px; }
+.erp-document-total strong { color:#8fe1ed; font-size:17px; }
+.erp-document-total small { width:100%; color:var(--muted); }
+.erp-document-form > .button-primary { justify-self:start; border:0; cursor:pointer; }
+.erp-document-form > .button-primary:disabled { opacity:.45; cursor:not-allowed; }
+.erp-journal-line { display:grid; grid-template-columns:minmax(190px,1.6fr) minmax(110px,.7fr) minmax(110px,.7fr) minmax(140px,1fr) auto; gap:9px; align-items:end; padding:12px; border:1px solid var(--line); border-radius:9px; }
+@media(max-width:900px){.erp-line-row{grid-template-columns:1fr 1fr}.erp-journal-line{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.erp-form-grid,.erp-line-row,.erp-journal-line{grid-template-columns:1fr}.erp-lines-heading{align-items:flex-start;flex-direction:column}}

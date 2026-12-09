@@ -234,3 +234,33 @@ export async function createErpStockTransfer(formData: FormData) {
   revalidatePath("/admin/inventory");
   redirect("/admin/inventory?transfer=" + encodeURIComponent(data?.[0]?.transfer_code ?? "1"));
 }
+
+
+export async function convertErpSalesQuoteToInvoice(formData: FormData) {
+  const { supabase } = await adminContext();
+  const { data, error } = await supabase.rpc("erp_convert_sales_quote_to_invoice", {
+    p_quote_id: textValue(formData, "quote_id"),
+    p_warehouse_id: textValue(formData, "warehouse_id"),
+    p_due_date: textValue(formData, "due_date") || null
+  });
+  if (error) throw new Error("تعذر تحويل عرض السعر إلى فاتورة: " + error.message);
+  revalidatePath("/admin/sales");
+  revalidatePath("/admin/inventory");
+  revalidatePath("/admin/accounting");
+  redirect("/admin/sales?created=" + encodeURIComponent(data?.[0]?.invoice_code ?? "1"));
+}
+
+export async function convertErpPurchaseOrderToBill(formData: FormData) {
+  const { supabase } = await adminContext();
+  const { data, error } = await supabase.rpc("erp_convert_purchase_order_to_bill", {
+    p_order_id: textValue(formData, "order_id"),
+    p_supplier_invoice_number: textValue(formData, "supplier_invoice_number") || null,
+    p_bill_date: textValue(formData, "bill_date") || null,
+    p_due_date: textValue(formData, "due_date") || null
+  });
+  if (error) throw new Error("تعذر استلام أمر الشراء وتحويله إلى فاتورة: " + error.message);
+  revalidatePath("/admin/purchases");
+  revalidatePath("/admin/inventory");
+  revalidatePath("/admin/accounting");
+  redirect("/admin/purchases?created=" + encodeURIComponent(data?.[0]?.bill_code ?? "1"));
+}

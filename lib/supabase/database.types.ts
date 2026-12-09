@@ -1483,6 +1483,42 @@ export type Database = {
         Args: { new_role: string; new_status: string; target_user_id: string }
         Returns: undefined
       }
+      erp_create_manual_journal: {
+        Args: { p_description: string; p_entry_date: string; p_lines: Json }
+        Returns: {
+          journal_code: string
+          journal_id: string
+        }[]
+      }
+      erp_create_purchase_order: {
+        Args: {
+          p_expected_date: string
+          p_items: Json
+          p_notes: string
+          p_order_date: string
+          p_supplier_id: string
+          p_warehouse_id: string
+        }
+        Returns: {
+          order_code: string
+          order_id: string
+          order_total: number
+        }[]
+      }
+      erp_create_sales_quote: {
+        Args: {
+          p_customer_id: string
+          p_items: Json
+          p_notes: string
+          p_quote_date: string
+          p_valid_until: string
+        }
+        Returns: {
+          quote_code: string
+          quote_id: string
+          quote_total: number
+        }[]
+      }
       erp_post_purchase_bill: {
         Args: {
           p_bill_date: string

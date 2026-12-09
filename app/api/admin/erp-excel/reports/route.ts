@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
-import { createXlsx, type Cell } from "@/lib/erp/xlsx-lite";
+import { createXlsx, toXlsxArrayBuffer, type Cell } from "@/lib/erp/xlsx-lite";
 import { requireErpExcelAdmin } from "@/lib/erp/excel-auth";
 export const runtime="nodejs";
 const safe=(v:any):Cell=>typeof v==="string"&&/^[=+@-]/.test(v)?"'"+v:v??"";
@@ -21,12 +21,12 @@ export async function GET(request:Request){
   for(let from=0;;from+=size){const {data,error}=await auth.supabase.from("erp_cash_transactions").select("transaction_code,transaction_type,transaction_date,amount,notes,customer:customers(full_name,company_name),supplier:erp_suppliers(supplier_name),cash_account:erp_accounts(account_code,account_name)").order("transaction_date",{ascending:false}).range(from,from+size-1);if(error)return NextResponse.json({error:"تعذر تصدير سندات القبض والصرف."},{status:500});all.push(...(data??[]));if(!data||data.length<size)break;}
   const rows:Cell[][]=all.map(r=>[r.transaction_code,r.transaction_type==="receipt"?"قبض":"صرف",r.transaction_date,r.customer?.company_name? r.customer.company_name+" — "+r.customer.full_name:r.customer?.full_name||r.supplier?.supplier_name||"",r.cash_account?.account_code+" — "+r.cash_account?.account_name,r.amount,r.notes].map(safe));
   const file=createXlsx(["رقم السند","النوع","التاريخ","الطرف","الحساب النقدي","المبلغ","ملاحظات"],rows,"سندات القبض والصرف");
-  return new NextResponse(file,{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":"attachment; filename*=UTF-8''AHT-Cash-Transactions.xlsx","Cache-Control":"no-store"}});
+  return new NextResponse(toXlsxArrayBuffer(file),{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":"attachment; filename*=UTF-8''AHT-Cash-Transactions.xlsx","Cache-Control":"no-store"}});
  }
  const cfg=reports[key];if(!cfg)return NextResponse.json({error:"التقرير غير مدعوم."},{status:404});
  const all:any[]=[];const size=500;
  for(let from=0;;from+=size){const {data,error}=await auth.supabase.from(cfg.table).select(cfg.columns.map(x=>x[0]).join(",")).order(cfg.order).range(from,from+size-1);if(error)return NextResponse.json({error:"تعذر تصدير التقرير."},{status:500});all.push(...(data??[]));if(!data||data.length<size)break;}
  const rows:Cell[][]=all.map(r=>cfg.columns.map(([key])=>{const v=r[key];return typeof v==="string"&&/^[=+@-]/.test(v)?"'"+v:v??"";}));
  const file=createXlsx(cfg.columns.map(x=>x[1]),rows,cfg.sheet);
- return new NextResponse(file,{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename*=UTF-8''${cfg.filename}.xlsx`,"Cache-Control":"no-store"}});
+ return new NextResponse(toXlsxArrayBuffer(file),{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename*=UTF-8''${cfg.filename}.xlsx`,"Cache-Control":"no-store"}});
 }

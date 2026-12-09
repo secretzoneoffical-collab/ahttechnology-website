@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
-import { createXlsx } from "@/lib/erp/xlsx-lite";
+import { createXlsx, toXlsxArrayBuffer } from "@/lib/erp/xlsx-lite";
 import { requireErpExcelAdmin } from "@/lib/erp/excel-auth";
 
 export const runtime = "nodejs";
@@ -18,7 +18,7 @@ export async function GET() {
   const headers = ["نوع العميل (فرد أو شركة) — مطلوب","اسم العميل — مطلوب","اسم الشركة — مطلوب للشركات فقط","البريد الإلكتروني — اختياري","الهاتف — مطلوب","الهاتف البديل — اختياري","الرقم الضريبي — اختياري","العنوان — اختياري","ملاحظات — اختياري","الحالة (تصدير فقط)","المصدر (تصدير فقط)","تاريخ الإضافة (تصدير فقط)","كود العميل (تصدير فقط)"];
   const rows = all.map((c: any) => [c.customer_type==="company"?"شركة":"فرد",c.full_name,c.company_name,c.email,c.phone,c.alternate_phone,c.tax_number,c.address,c.notes,c.status,c.source,c.created_at,c.customer_code].map(v => typeof v === "string" && /^[=+@-]/.test(v) ? "'" + v : v));
   const file = createXlsx(headers, rows, "العملاء");
-  return new NextResponse(file, { headers: {
+  return new NextResponse(toXlsxArrayBuffer(file), { headers: {
     "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     "Content-Disposition": "attachment; filename*=UTF-8''AHT-Customers-Export.xlsx",
     "Cache-Control": "no-store"

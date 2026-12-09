@@ -38,8 +38,7 @@ export async function GET(request: Request, context: Context) {
   const action=new URL(request.url).searchParams.get("action")||"template";
   if(action==="template") {
     const headers=cfg.fields.map(f=>f.label);
-    const guide=cfg.fields.map(f=>f.required?"مطلوب":f.type==="number"?"رقم":"اختياري");
-    const file=createXlsx(headers,[guide],cfg.sheet);
+    const file=createXlsx(headers,[],cfg.sheet);
     return new NextResponse(file,{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename*=UTF-8''${cfg.filename}-Template.xlsx`,"Cache-Control":"no-store"}});
   }
   if(action!=="export") return NextResponse.json({error:"طلب غير صحيح."},{status:400});
@@ -49,7 +48,6 @@ export async function GET(request: Request, context: Context) {
     const {data,error}=await auth.supabase.from(cfg.table).select(select).order("created_at",{ascending:false}).range(from,from+size-1);
     if(error) return NextResponse.json({error:"تعذر تصدير البيانات."},{status:500});
     all.push(...(data??[])); if(!data||data.length<size) break;
-    if(all.length>=20000) break;
   }
   const headers=cfg.fields.map(f=>f.label);
   const rows=all.map(row=>cfg.fields.map(f=>excelSafe(f.key==="category_name"?row.category?.category_name:row[f.key])));

@@ -1,3 +1,4 @@
+import { ErpDocumentImportTools } from "@/components/admin/erp-document-import-tools";
 import { ErpDocumentExports } from "@/components/admin/erp-document-exports";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { ErpDocumentForm } from "@/components/erp-document-form";
@@ -23,6 +24,7 @@ export default async function SalesPage({searchParams}:{searchParams:Promise<{cr
   const projectOptions=(projects??[]).map((p:any)=>({id:p.id,label:p.project_code+" — "+p.name,customer_id:p.customer_id}));
   return <main className="admin-content" dir="rtl">
     <ErpDocumentExports area="sales" />
+    <ErpDocumentImportTools type="sales-quotes" title="عروض الأسعار" />
     <div className="admin-page-heading"><div><span className="eyebrow">SALES MANAGEMENT</span><h1>المبيعات</h1><p>عروض الأسعار وفواتير البيع وترحيل الإيراد والضريبة وتكلفة البضاعة وحركة الصرف من المخزن.</p></div><span className="admin-count">{invoices?.length??0} فاتورة</span></div>
     {params.created&&<p className="auth-success">تم ترحيل فاتورة البيع بنجاح: {params.created}</p>}
     {params.quote&&<p className="auth-success">تم حفظ عرض السعر: {params.quote}</p>}

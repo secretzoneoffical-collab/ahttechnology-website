@@ -42,7 +42,7 @@ export async function GET(request: Request, context: Context) {
     return new NextResponse(file,{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename*=UTF-8''${cfg.filename}-Template.xlsx`,"Cache-Control":"no-store"}});
   }
   if(action!=="export") return NextResponse.json({error:"طلب غير صحيح."},{status:400});
-  const select=cfg.fields.map(f=>f.key==="category_name"?"category:erp_product_categories(category_name)":f.key).join(",");
+  const select=entity==="projects" ? "name,description,status,progress_percent,start_date,due_date,customer:customers(email)" : cfg.fields.map(f=>f.key==="category_name"?"category:erp_product_categories(category_name)":f.key).join(",");
   const all:any[]=[]; const size=500;
   for(let from=0; ;from+=size){
     const {data,error}=await auth.supabase.from(cfg.table).select(select).order("created_at",{ascending:false}).range(from,from+size-1);
@@ -50,7 +50,7 @@ export async function GET(request: Request, context: Context) {
     all.push(...(data??[])); if(!data||data.length<size) break;
   }
   const headers=cfg.fields.map(f=>f.label);
-  const rows=all.map(row=>cfg.fields.map(f=>excelSafe(f.key==="category_name"?row.category?.category_name:row[f.key])));
+  const rows=all.map(row=>cfg.fields.map(f=>excelSafe(entity==="projects" ? ({customer_email:row.customer?.email,project_name:row.name}[f.key] ?? row[f.key]) : f.key==="category_name"?row.category?.category_name:row[f.key])));
   const file=createXlsx(headers,rows,cfg.sheet);
   return new NextResponse(file,{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename*=UTF-8''${cfg.filename}-Export.xlsx`,"Cache-Control":"no-store"}});
 }
@@ -69,7 +69,20 @@ export async function POST(request: Request, context: Context) {
       return {rowNumber:index+2,raw,errors};
     }).filter(x=>Object.values(x.raw).some(Boolean));
     if(!parsed.length) return NextResponse.json({error:"لا توجد بيانات للاستيراد."},{status:400});
-    const uniqueField=cfg.unique;
+    if(entity==="projects") {
+      for(const item of parsed) {
+        if(!item.raw.customer_email) continue;
+        const {data:customer,error}=await auth.supabase.from("customers").select("id").eq("email",item.raw.customer_email.toLowerCase()).maybeSingle();
+        if(error||!customer) item.errors.push("لم يتم العثور على عميل بهذا البريد الإلكتروني أو البريد غير فريد.");
+        else {
+          (item as any).customerId=customer.id;
+          const {data:existing,error:existingError}=await auth.supabase.from("projects").select("id").eq("customer_id",customer.id).eq("name",item.raw.project_name).limit(1);
+          if(existingError) item.errors.push("تعذر التحقق من تكرار المشروع.");
+          else if(existing?.length) item.errors.push("يوجد مشروع بنفس الاسم لهذا العميل بالفعل.");
+        }
+      }
+    }
+    const uniqueField=entity==="projects" ? null : cfg.unique;
     if(uniqueField){
       const seen=new Set<string>();
       for(const item of parsed){const value=item.raw[uniqueField]; if(value){const normalized=value.toLowerCase();if(seen.has(normalized)) item.errors.push("قيمة مكررة داخل الملف.");seen.add(normalized);}}
@@ -83,6 +96,10 @@ export async function POST(request: Request, context: Context) {
     const inserts:any[]=[];
     for(const item of parsed){
       const r=item.raw, row:any={};
+      if(entity==="projects") {
+        row.customer_id=(item as any).customerId; row.name=r.project_name; row.description=r.description||null; row.status=r.status; row.progress_percent=Number(r.progress_percent); row.start_date=r.start_date||null; row.due_date=r.due_date||null; row.created_by=auth.user.id;
+        inserts.push(row); continue;
+      }
       for(const f of cfg.fields) if(f.key!=="category_name") {
         if(f.type==="number") row[f.key]=Number(r[f.key]);
         else if(f.type==="boolean") row[f.key]=bool(r[f.key]);

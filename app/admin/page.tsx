@@ -58,6 +58,19 @@ export default async function AdminDashboardPage() {
         <Link className="button-primary" href="/admin/users">إدارة المستخدمين</Link>
       </div>
 
+      <section className="admin-welcome">
+        <div>
+          <span className="admin-welcome-label">مساحة العمل اليومية</span>
+          <h2>كل عملياتك في مكان واحد</h2>
+          <p>تابع العملاء والمشروعات والحركة المالية والمخزون من لوحة موحدة.</p>
+        </div>
+        <div className="admin-welcome-actions">
+          <Link href="/admin/sales">فتح المبيعات <span aria-hidden="true">←</span></Link>
+          <Link href="/admin/accounting">مراجعة الحسابات <span aria-hidden="true">←</span></Link>
+          <Link href="/admin/inventory">متابعة المخزون <span aria-hidden="true">←</span></Link>
+        </div>
+      </section>
+
       <section className="admin-stats" aria-label="إحصائيات النظام">
         <article className="admin-stat"><span>إجمالي الحسابات</span><strong>{countError ? "—" : totalUsers ?? 0}</strong></article>
         <article className="admin-stat"><span>الحسابات النشطة</span><strong>{activeUsers ?? 0}</strong></article>

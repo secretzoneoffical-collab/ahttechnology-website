@@ -112,3 +112,9 @@ export function parseXlsx(input: Uint8Array): string[][] {
   if (!rows.length) throw new Error("ملف Excel فارغ.");
   return rows;
 }
+
+export function toXlsxArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
+}

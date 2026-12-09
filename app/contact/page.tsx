@@ -1,8 +1,20 @@
 import Link from "next/link";
 import ContactRequestForm from "./contact-request-form";
 import LanguageSwitcher from "@/components/language-switcher";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getClaims();
+  if (error || !data?.claims?.sub) redirect("/login?next=/contact");
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("id, status")
+    .eq("id", data.claims.sub)
+    .maybeSingle();
+  if (!profile || profile.status !== "active") redirect("/dashboard");
+
   return (
     <main>
       <header className="site-header">
@@ -11,7 +23,7 @@ export default function ContactPage() {
           <nav className="nav-links" aria-label="Main navigation">
             <Link href="/services"><span data-locale="en">Services</span><span data-locale="ar">الخدمات</span></Link><Link href="/about"><span data-locale="en">About</span><span data-locale="ar">عن AHT</span></Link><Link href="/"><span data-locale="en">Home</span><span data-locale="ar">الرئيسية</span></Link>
           </nav>
-          <LanguageSwitcher /> <Link className="button-secondary" href="/login"><span data-locale="en">Client Portal</span><span data-locale="ar">بوابة العملاء</span></Link>
+          <LanguageSwitcher /> <Link className="button-secondary" href="/login"><span data-locale="en">My account</span><span data-locale="ar">حسابي</span></Link>
           <a className="nav-cta" href="https://bit.ly/m/AliHanySys" target="_blank" rel="noreferrer"><span data-locale="en">WhatsApp</span><span data-locale="ar">واتساب</span> ↗</a>
         </div>
       </header>

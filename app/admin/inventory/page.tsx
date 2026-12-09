@@ -1,3 +1,4 @@
+import { ErpExcelTools } from "@/components/admin/erp-excel-tools";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { ErpStockTransferForm } from "@/components/erp-document-form";
 import { createErpProduct, createErpWarehouse, createErpStockTransfer } from "../erp-actions";
@@ -16,6 +17,9 @@ export default async function InventoryPage({searchParams}:{searchParams:Promise
   const warehouseOptions=(warehouses??[]).filter((w:any)=>w.is_active).map((w:any)=>({id:w.id,label:w.warehouse_code+" — "+w.warehouse_name}));
   const productOptions=(products??[]).filter((p:any)=>p.is_active).map((p:any)=>({id:p.id,label:p.product_code+" — "+p.product_name}));
   return <main className="admin-content" dir="rtl">
+    <ErpExcelTools entity="products" title="الأصناف" />
+    <ErpExcelTools entity="warehouses" title="المخازن" />
+
     <div className="admin-page-heading"><div><span className="eyebrow">INVENTORY MANAGEMENT</span><h1>المخازن والأصناف</h1><p>تعريف الأصناف والمخازن ومتابعة الأرصدة وحركات التحويل بين المخازن.</p></div><span className="admin-count">{products?.length??0} صنف · {warehouses?.length??0} مخزن</span></div>
     {params.transfer&&<p className="auth-success">تم تنفيذ التحويل المخزني: {params.transfer}</p>}
     <section className="admin-panel"><div className="admin-panel-heading"><h2>إضافة صنف جديد</h2><p>كود الصنف يُنشأ تلقائيًا. ضريبة القيمة المضافة الافتراضية 14% ويمكن تعطيلها لكل صنف.</p></div>

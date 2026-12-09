@@ -28,15 +28,6 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Audit production dependencies (high severity blocks)
-        run: npm audit --omit=dev --audit-level=high
-
-      # A current upstream ReDoS advisory affects picomatch through 4.0.7,
-      # and no fixed npm release is available yet. The affected copies are
-      # development-only transitive dependencies in this repository.
-      - name: Audit all dependencies (critical severity blocks)
-        run: npm audit --audit-level=critical
-
       - name: Run ESLint
         run: npm run lint
 
@@ -48,3 +39,12 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_build_placeholder
+
+      - name: Audit production dependencies (high severity blocks)
+        run: npm audit --omit=dev --audit-level=high
+
+      # Keep the full dependency audit blocking. It runs after code checks so
+      # lint, TypeScript and build results remain visible even if dev tooling
+      # has an outstanding advisory.
+      - name: Audit all dependencies (critical severity blocks)
+        run: npm audit --audit-level=critical

@@ -1,7 +1,9 @@
 <?php
+use App\\Http\\Controllers\\Api\\AccountController;
 use App\\Http\\Controllers\\Api\\CashPaymentController;
 use App\\Http\\Controllers\\Api\\CashReceiptController;
 use App\\Http\\Controllers\\Api\\CustomerController;
+use App\\Http\\Controllers\\Api\\JournalEntryController;
 use App\\Http\\Controllers\\Api\\ProductCategoryController;
 use App\\Http\\Controllers\\Api\\ProductController;
 use App\\Http\\Controllers\\Api\\ProjectController;
@@ -21,6 +23,9 @@ Route::prefix('api')->name('api.')->group(function(){
  Route::post('product-categories',[ProductCategoryController::class,'store']);
  Route::put('product-categories/{category}',[ProductCategoryController::class,'update']);
  Route::delete('product-categories/{category}',[ProductCategoryController::class,'destroy']);
+ Route::apiResource('accounts',AccountController::class);
+ Route::post('journal-entries/{journalEntry}/post',[JournalEntryController::class,'post']);
+ Route::apiResource('journal-entries',JournalEntryController::class);
  Route::post('sales-invoices/{salesInvoice}/post',[SalesInvoiceController::class,'post']);
  Route::apiResource('sales-invoices',SalesInvoiceController::class);
  Route::post('purchase-bills/{purchaseBill}/post',[PurchaseBillController::class,'post']);

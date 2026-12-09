@@ -58,7 +58,7 @@ export async function GET(request: Request, context: Context) {
     if(error) return NextResponse.json({error:"تعذر تصدير البيانات."},{status:500});
     all.push(...(data??[])); if(!data||data.length<size) break;
   }
-  const headers=cfg.fields.map(f=>f.label);
+  const headers=templateHeaders(cfg);
   const rows=all.map(row=>cfg.fields.map(f=>excelSafe(entity==="projects" ? ({customer_code:row.customer?.customer_code,project_name:row.name}[f.key] ?? row[f.key]) : f.key==="category_name"?row.category?.category_name:f.key==="parent_account_code"?row.parent?.account_code:row[f.key])));
   const file=createXlsx(headers,rows,cfg.sheet);
   return new NextResponse(file,{headers:{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":`attachment; filename*=UTF-8''${cfg.filename}-Export.xlsx`,"Cache-Control":"no-store"}});

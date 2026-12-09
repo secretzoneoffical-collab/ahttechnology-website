@@ -1,8 +1,11 @@
 <?php
+use App\\Http\\Controllers\\Api\\CashPaymentController;
+use App\\Http\\Controllers\\Api\\CashReceiptController;
 use App\\Http\\Controllers\\Api\\CustomerController;
 use App\\Http\\Controllers\\Api\\ProductCategoryController;
 use App\\Http\\Controllers\\Api\\ProductController;
 use App\\Http\\Controllers\\Api\\ProjectController;
+use App\\Http\\Controllers\\Api\\PurchaseBillController;
 use App\\Http\\Controllers\\Api\\SalesInvoiceController;
 use App\\Http\\Controllers\\Api\\SupplierController;
 use App\\Http\\Controllers\\Api\\WarehouseController;
@@ -19,4 +22,12 @@ Route::middleware('auth')->prefix('api')->name('api.')->group(function(){
  Route::delete('product-categories/{category}',[ProductCategoryController::class,'destroy']);
  Route::post('sales-invoices/{salesInvoice}/post',[SalesInvoiceController::class,'post']);
  Route::apiResource('sales-invoices',SalesInvoiceController::class);
+ Route::post('purchase-bills/{purchaseBill}/post',[PurchaseBillController::class,'post']);
+ Route::apiResource('purchase-bills',PurchaseBillController::class);
+ Route::get('cash-receipts',[CashReceiptController::class,'index']);
+ Route::post('cash-receipts',[CashReceiptController::class,'store']);
+ Route::post('cash-receipts/{cashReceipt}/post',[CashReceiptController::class,'post']);
+ Route::get('cash-payments',[CashPaymentController::class,'index']);
+ Route::post('cash-payments',[CashPaymentController::class,'store']);
+ Route::post('cash-payments/{cashPayment}/post',[CashPaymentController::class,'post']);
 });

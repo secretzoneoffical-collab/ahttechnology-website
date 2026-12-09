@@ -7,12 +7,13 @@ type Item = { product_id: string; quantity: string; price: string };
 type Mode = "sale" | "purchase" | "quote" | "order";
 
 export function ErpDocumentForm({
-  mode, parties, warehouses, products, action
+  mode, parties, warehouses, products, projects = [], action
 }: {
   mode: Mode;
   parties: { id: string; label: string }[];
   warehouses: { id: string; label: string }[];
   products: Option[];
+  projects?: { id: string; label: string }[];
   action: (formData: FormData) => void | Promise<void>;
 }) {
   const [items, setItems] = useState<Item[]>([{ product_id: "", quantity: "1", price: "" }]);
@@ -46,6 +47,9 @@ export function ErpDocumentForm({
         <label>تاريخ المستند<input type="date" name="document_date" defaultValue={new Date().toISOString().slice(0,10)} required /></label>
         {(isQuote || isOrder) && <label>{isQuote ? "صالح حتى" : "تاريخ التوريد المتوقع"}<input type="date" name={isQuote ? "valid_until" : "expected_date"} /></label>}
         {(mode === "sale" || mode === "purchase") && <label>تاريخ الاستحقاق<input type="date" name="due_date" /></label>}
+        {(mode === "sale" || mode === "purchase") && <label>المشروع (اختياري)
+          <select name="project_id" defaultValue=""><option value="">بدون مشروع</option>{projects.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
+        </label>}
         {mode === "purchase" && <label>رقم فاتورة المورد<input name="supplier_invoice_number" maxLength={80} /></label>}
       </div>
       <div className="erp-lines-heading"><strong>بنود المستند</strong><button type="button" className="button-secondary" onClick={() => setItems(current => [...current, { product_id: "", quantity: "1", price: "" }])}>+ إضافة صنف</button></div>

@@ -7,7 +7,9 @@ The ERP modules are implemented in the AHT admin portal and use the existing aut
 ### Accounting
 - Base chart of accounts seeded for cash, banks, receivables, inventory, payables, VAT input/output, capital, sales, cost of goods sold and operating expenses.
 - Journal entries and journal lines with balanced debit/credit validation for manual journals.
-- Automatic journal posting for sales invoices, purchase bills, customer receipts and supplier payments.\n- Customer receipt and supplier payment vouchers reduce open balances and cannot exceed the outstanding amount.\n- Customer and supplier balance summaries are calculated from posted invoices/bills and cash vouchers.
+- Automatic journal posting for sales invoices, purchase bills, customer receipts and supplier payments.
+- Customer receipt and supplier payment vouchers reduce open balances and cannot exceed the outstanding amount.
+- Customer and supplier balance summaries are calculated from posted invoices/bills and cash vouchers.
 - Customer and supplier outstanding-balance views derived from posted documents and cash transactions.
 - Receipt and payment posting is limited to available customer receivables / supplier payables and uses an active cash or bank account.
 
@@ -27,7 +29,8 @@ The ERP modules are implemented in the AHT admin portal and use the existing aut
 - Product master with barcode, category, unit, cost/sale prices, taxability and reorder level.
 - Multiple warehouses.
 - Stock balances are calculated from the stock movement ledger, not edited directly.
-- Warehouse transfers create paired source-out and destination-in movements and preserve total stock.\n- Transfer posting validates available source stock and records both sides in one transaction.
+- Warehouse transfers create paired source-out and destination-in movements and preserve total stock.
+- Transfer posting validates available source stock and records both sides in one transaction.
 - Reorder-level warnings are displayed in the inventory screen.
 
 ## Database objects

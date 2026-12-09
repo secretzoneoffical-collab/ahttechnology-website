@@ -8,16 +8,18 @@ const money=(v:number)=>new Intl.NumberFormat("ar-EG",{style:"currency",currency
 export default async function PurchasesPage({searchParams}:{searchParams:Promise<{created?:string;order?:string}>}) {
   const params=await searchParams;
   const {supabase}=await requireAdmin(); const db=supabase as any;
-  const [{data:suppliers},{data:warehouses},{data:products},{data:bills,error},{data:orders}] = await Promise.all([
+  const [{data:suppliers},{data:warehouses},{data:products},{data:bills,error},{data:orders},{data:projects}] = await Promise.all([
     db.from("erp_suppliers").select("id,supplier_name,supplier_code").eq("is_active",true).order("supplier_name"),
     db.from("erp_warehouses").select("id,warehouse_name").eq("is_active",true).order("warehouse_name"),
     db.from("erp_products").select("id,product_code,product_name,cost_price").eq("is_active",true).eq("product_type","goods").order("product_name"),
     db.from("erp_purchase_bills").select("id,bill_code,supplier_invoice_number,bill_date,status,subtotal,tax_total,total,erp_suppliers(supplier_name)").order("created_at",{ascending:false}).limit(100),
-    db.from("erp_purchase_orders").select("id,order_code,order_date,expected_date,status,total,erp_suppliers(supplier_name)").order("created_at",{ascending:false}).limit(100)
+    db.from("erp_purchase_orders").select("id,order_code,order_date,expected_date,status,total,erp_suppliers(supplier_name)").order("created_at",{ascending:false}).limit(100),
+    db.from("projects").select("id,project_code,name").order("created_at",{ascending:false}).limit(500)
   ]);
   const partyOptions=(suppliers??[]).map((s:any)=>({id:s.id,label:s.supplier_code+" — "+s.supplier_name}));
   const productOptions=(products??[]).map((p:any)=>({id:p.id,label:p.product_code+" — "+p.product_name,price:Number(p.cost_price)}));
   const warehouseOptions=(warehouses??[]).map((w:any)=>({id:w.id,label:w.warehouse_name}));
+  const projectOptions=(projects??[]).map((p:any)=>({id:p.id,label:p.project_code+" — "+p.name}));
   return <main className="admin-content" dir="rtl">
     <div className="admin-page-heading"><div><span className="eyebrow">PURCHASING MANAGEMENT</span><h1>المشتريات</h1><p>إدارة الموردين وأوامر الشراء وفواتير الموردين واستلام الأصناف.</p></div><span className="admin-count">{bills?.length??0} فاتورة شراء</span></div>
     {params.created&&<p className="auth-success">تم ترحيل فاتورة الشراء بنجاح: {params.created}</p>}
@@ -34,7 +36,7 @@ export default async function PurchasesPage({searchParams}:{searchParams:Promise
       <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>رقم الأمر</th><th>المورد</th><th>تاريخ الأمر</th><th>التوريد المتوقع</th><th>الإجمالي</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>{(orders??[]).map((o:any)=><tr key={o.id}><td dir="ltr">{o.order_code}</td><td>{o.erp_suppliers?.supplier_name||"—"}</td><td>{o.order_date}</td><td>{o.expected_date||"—"}</td><td>{money(o.total)}</td><td>{o.status}</td><td>{!["received","cancelled"].includes(o.status)?<form action={convertErpPurchaseOrderToBill} className="erp-inline-action"><input type="hidden" name="order_id" value={o.id}/><input name="supplier_invoice_number" placeholder="رقم فاتورة المورد"/><input type="date" name="bill_date" defaultValue={new Date().toISOString().slice(0,10)}/><button className="button-secondary" type="submit">استلام وتحويل لفاتورة</button></form>:"—"}</td></tr>)}</tbody></table></div>
     </section>
     <section className="admin-panel project-list-panel"><div className="admin-panel-heading"><h2>فاتورة شراء / استلام مخزني</h2><p>ترحيل الفاتورة يضيف الكميات للمخزن ويحدث حساب المخزون والمورد وضريبة المدخلات.</p></div>
-      {!partyOptions.length||!warehouseOptions.length||!productOptions.length?<p className="auth-error">أضف موردًا ومخزنًا وصنفًا قبل تسجيل فاتورة الشراء.</p>:<ErpDocumentForm mode="purchase" parties={partyOptions} warehouses={warehouseOptions} products={productOptions} action={postErpPurchaseBill}/>}
+      {!partyOptions.length||!warehouseOptions.length||!productOptions.length?<p className="auth-error">أضف موردًا ومخزنًا وصنفًا قبل تسجيل فاتورة الشراء.</p>:<ErpDocumentForm mode="purchase" parties={partyOptions} warehouses={warehouseOptions} products={productOptions} projects={projectOptions} action={postErpPurchaseBill}/>}
     </section>
     <section className="admin-panel project-list-panel"><div className="admin-panel-heading"><h2>فواتير المشتريات</h2><p>آخر 100 فاتورة شراء.</p></div>
       {error?<p className="auth-error">تعذر تحميل فواتير الشراء.</p>:!bills?.length?<div className="admin-empty"><strong>لا توجد فواتير مشتريات</strong><span>سجل أول فاتورة شراء من النموذج السابق.</span></div>:<div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>رقم المستند</th><th>المورد</th><th>رقم فاتورة المورد</th><th>التاريخ</th><th>قبل الضريبة</th><th>الضريبة</th><th>الإجمالي</th></tr></thead><tbody>{bills.map((b:any)=><tr key={b.id}><td dir="ltr">{b.bill_code}</td><td>{b.erp_suppliers?.supplier_name||"—"}</td><td>{b.supplier_invoice_number||"—"}</td><td>{b.bill_date}</td><td>{money(b.subtotal)}</td><td>{money(b.tax_total)}</td><td><strong>{money(b.total)}</strong></td></tr>)}</tbody></table></div>}

@@ -1776,6 +1776,164 @@ export type Database = {
           },
         ]
       }
+      software_projects: {
+        Row: {
+          actual_cost: number
+          budget: number | null
+          category: string
+          completed_at: string | null
+          cover_image_url: string | null
+          created_at: string
+          created_by: string
+          customer_id: string | null
+          description: string | null
+          gallery_urls: string[]
+          id: string
+          is_published: boolean
+          name: string
+          progress_percent: number
+          project_code: string
+          project_kind: string
+          slug: string
+          sort_order: number
+          start_date: string | null
+          status: string
+          summary: string
+          target_date: string | null
+          tech_stack: string[]
+          updated_at: string
+        }
+        Insert: {
+          actual_cost?: number
+          budget?: number | null
+          category?: string
+          completed_at?: string | null
+          cover_image_url?: string | null
+          created_at?: string
+          created_by: string
+          customer_id?: string | null
+          description?: string | null
+          gallery_urls?: string[]
+          id?: string
+          is_published?: boolean
+          name: string
+          progress_percent?: number
+          project_code?: string
+          project_kind: string
+          slug: string
+          sort_order?: number
+          start_date?: string | null
+          status?: string
+          summary: string
+          target_date?: string | null
+          tech_stack?: string[]
+          updated_at?: string
+        }
+        Update: {
+          actual_cost?: number
+          budget?: number | null
+          category?: string
+          completed_at?: string | null
+          cover_image_url?: string | null
+          created_at?: string
+          created_by?: string
+          customer_id?: string | null
+          description?: string | null
+          gallery_urls?: string[]
+          id?: string
+          is_published?: boolean
+          name?: string
+          progress_percent?: number
+          project_code?: string
+          project_kind?: string
+          slug?: string
+          sort_order?: number
+          start_date?: string | null
+          status?: string
+          summary?: string
+          target_date?: string | null
+          tech_stack?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "software_projects_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      software_project_tasks: {
+        Row: {
+          actual_hours: number
+          assigned_to: string | null
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          description: string | null
+          due_date: string | null
+          estimated_hours: number | null
+          id: string
+          priority: string
+          project_id: string
+          status: string
+          task_type: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          actual_hours?: number
+          assigned_to?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by: string
+          description?: string | null
+          due_date?: string | null
+          estimated_hours?: number | null
+          id?: string
+          priority?: string
+          project_id: string
+          status?: string
+          task_type?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          actual_hours?: number
+          assigned_to?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          due_date?: string | null
+          estimated_hours?: number | null
+          id?: string
+          priority?: string
+          project_id?: string
+          status?: string
+          task_type?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "software_project_tasks_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "software_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "software_project_tasks_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
     }
     Views: {
       erp_customer_balances: {

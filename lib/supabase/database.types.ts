@@ -1948,6 +1948,7 @@ export type Database = {
           summary: string
           tech_stack: string[]
         }
+        ComputedFields: never
         Relationships: []
       }
       erp_customer_balances: {

@@ -18,7 +18,7 @@ function slugify(value: string) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 90);
-  return slug || "software-project";
+  return slug;
 }
 
 function revalidateProjectViews(id?: string) {
@@ -41,7 +41,7 @@ export async function createSoftwareProject(formData: FormData) {
     .split(",").map((item) => item.trim()).filter(Boolean).slice(0, 20);
   const budgetRaw = textValue(formData.get("budget"), 30);
   const budget = budgetRaw ? Number(budgetRaw) : null;
-  const slug = slugify(textValue(formData.get("slug"), 120) || name);
+  const slug = slugify(textValue(formData.get("slug"), 120) || name) || "software-project-" + crypto.randomUUID().slice(0, 8);
   const isPublished = formData.get("is_published") === "on";
 
   if (!["aht_product", "client_project"].includes(projectKind)) throw new Error("Invalid project type.");

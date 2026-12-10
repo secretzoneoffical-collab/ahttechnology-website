@@ -78,7 +78,7 @@ alter table public.software_project_tasks enable row level security;
 drop policy if exists "Published software projects are public" on public.software_projects;
 create policy "Published software projects are public"
   on public.software_projects for select
-  to anon, authenticated
+  to anon
   using (is_published = true);
 
 drop policy if exists "Admins manage software projects" on public.software_projects;
@@ -94,5 +94,22 @@ create policy "Admins manage software project tasks"
   to authenticated
   using (private.is_admin())
   with check (private.is_admin());
+
+-- Public visitors can only query the safe portfolio view. The underlying
+-- project table remains available to authenticated administrators through RLS.
+revoke all on public.software_projects from anon;
+grant select, insert, update, delete on public.software_projects to authenticated;
+revoke all on public.software_project_tasks from anon;
+grant select, insert, update, delete on public.software_project_tasks to authenticated;
+
+create or replace view public.software_projects_public
+with (security_barrier = true)
+as
+select id, name, slug, category, summary, description, status, tech_stack, cover_image_url
+from public.software_projects
+where is_published = true;
+
+revoke all on public.software_projects_public from public;
+grant select on public.software_projects_public to anon, authenticated;
 
 commit;

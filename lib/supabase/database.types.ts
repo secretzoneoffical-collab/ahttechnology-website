@@ -1936,6 +1936,20 @@ export type Database = {
       }
     }
     Views: {
+      software_projects_public: {
+        Row: {
+          category: string
+          cover_image_url: string | null
+          description: string | null
+          id: string
+          name: string
+          slug: string
+          status: string
+          summary: string
+          tech_stack: string[]
+        }
+        Relationships: []
+      }
       erp_customer_balances: {
         Row: {
           company_name: string | null

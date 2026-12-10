@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
-import { createXlsx, parseXlsx, type Cell } from "@/lib/erp/xlsx-lite";
+import { createXlsx, parseXlsx, toXlsxArrayBuffer, type Cell } from "@/lib/erp/xlsx-lite";
 import { requireErpExcelAdmin } from "@/lib/erp/excel-auth";
 export const runtime="nodejs";
 const specs:Record<string,any>={

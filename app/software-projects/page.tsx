@@ -15,9 +15,9 @@ const statuses: Record<string,string> = {
 
 export default async function SoftwareProjectsPage() {
   const supabase = await createClient();
-  const { data: projects } = await supabase.from("software_projects")
+  const { data: projects } = await supabase.from("software_projects_public")
     .select("id,name,slug,project_kind,category,summary,status,cover_image_url,tech_stack")
-    .eq("is_published", true)
+    
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: false });
 

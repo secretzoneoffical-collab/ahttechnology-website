@@ -1943,6 +1943,7 @@ export type Database = {
           description: string | null
           id: string
           name: string
+          project_kind: string
           slug: string
           status: string
           summary: string

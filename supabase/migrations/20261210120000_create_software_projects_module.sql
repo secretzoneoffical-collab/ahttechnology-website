@@ -105,7 +105,7 @@ grant select, insert, update, delete on public.software_project_tasks to authent
 create or replace view public.software_projects_public
 with (security_barrier = true)
 as
-select id, name, slug, category, summary, description, status, tech_stack, cover_image_url
+select id, name, slug, project_kind, category, summary, description, status, tech_stack, cover_image_url
 from public.software_projects
 where is_published = true;
 

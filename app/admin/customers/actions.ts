@@ -90,28 +90,59 @@ export async function createCustomerFromRequest(formData: FormData) {
 
 export async function updateCustomer(formData: FormData) {
   const customerId = String(formData.get("customer_id") ?? "");
+  const customerType = String(formData.get("customer_type") ?? "");
+  const fullName = String(formData.get("full_name") ?? "").trim();
+  const companyName = String(formData.get("company_name") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const phone = String(formData.get("phone") ?? "").trim();
+  const alternatePhone = String(formData.get("alternate_phone") ?? "").trim();
+  const taxNumber = String(formData.get("tax_number") ?? "").trim();
+  const address = String(formData.get("address") ?? "").trim();
   const status = String(formData.get("status") ?? "");
   const notes = String(formData.get("notes") ?? "").trim();
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(customerId)) {
-    throw new Error("Invalid customer identifier.");
-  }
-  if (!["prospect", "active", "inactive"].includes(status) || notes.length > 5000) {
+  if (!uuid.test(customerId)
+      || !["individual", "company"].includes(customerType)
+      || fullName.length < 2 || fullName.length > 160
+      || (customerType === "company" && companyName.length < 2)
+      || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      || email.length > 255
+      || phone.length < 7 || phone.length > 30
+      || alternatePhone.length > 30 || taxNumber.length > 100
+      || address.length > 1000
+      || !["prospect", "active", "inactive"].includes(status)
+      || notes.length > 5000) {
     throw new Error("Invalid customer details.");
   }
 
   const supabase = await requireActiveAdmin();
-  const { error } = await supabase
-    .from("customers")
-    .update({ status, notes: notes || null, updated_at: new Date().toISOString() })
-    .eq("id", customerId);
+  if (email) {
+    const { data: duplicate, error: duplicateError } = await supabase
+      .from("customers").select("id").ilike("email", email).neq("id", customerId).limit(1).maybeSingle();
+    if (duplicateError) throw new Error("Unable to validate customer email.");
+    if (duplicate) throw new Error("This email is already assigned to another customer.");
+  }
+
+  const { error } = await supabase.from("customers").update({
+    customer_type: customerType,
+    full_name: fullName,
+    company_name: customerType === "company" ? companyName : null,
+    email: email || null,
+    phone,
+    alternate_phone: alternatePhone || null,
+    tax_number: taxNumber || null,
+    address: address || null,
+    status,
+    notes: notes || null,
+    updated_at: new Date().toISOString()
+  }).eq("id", customerId);
 
   if (error) throw new Error("Unable to update customer.");
   revalidatePath("/admin/customers");
   revalidatePath("/admin/customers/" + customerId);
   redirect("/admin/customers/" + customerId + "?updated=1");
 }
-
 
 export async function linkCustomerAccount(formData: FormData) {
   const customerId = String(formData.get("customer_id") ?? "");

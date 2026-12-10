@@ -16,9 +16,9 @@ const statuses: Record<string,string> = {
 export default async function SoftwareProjectPublicPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const supabase = await createClient();
-  const { data: project } = await supabase.from("software_projects")
+  const { data: project } = await supabase.from("software_projects_public")
     .select("name,slug,category,summary,description,status,tech_stack,cover_image_url")
-    .eq("slug", slug).eq("is_published", true).maybeSingle();
+    .eq("slug", slug).maybeSingle();
   if (!project) notFound();
 
   return (

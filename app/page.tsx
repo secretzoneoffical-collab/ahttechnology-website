@@ -1,5 +1,6 @@
 import Link from "next/link";
 import LanguageSwitcher from "@/components/language-switcher";
+import { createClient } from "@/lib/supabase/server";
 const services = [
   { number: "01", title: "Business Systems Audit", description: "Review workflows, identify gaps, and build a practical improvement plan." },
   { number: "02", title: "POS / ERP Setup & Optimization", description: "Configure and improve the systems that support your daily business operations." },
@@ -11,7 +12,41 @@ const services = [
   { number: "08", title: "Networking & CCTV Solutions", description: "Plan and support business networks and surveillance systems." }
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  let accountHref = "/login";
+  let accountLabelEn = "Sign in";
+  let accountLabelAr = "تسجيل الدخول";
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.getClaims();
+    const userId = !error && data?.claims?.sub ? data.claims.sub : null;
+    if (userId) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("id, role, status")
+        .eq("id", userId)
+        .maybeSingle();
+      if (profile) {
+        accountHref = profile.role === "admin" && profile.status === "active" ? "/admin" : "/dashboard";
+        if (profile.status !== "active") {
+          accountLabelEn = "Account status";
+          accountLabelAr = "حالة الحساب";
+        } else if (profile.role === "admin") {
+          accountLabelEn = "Admin dashboard";
+          accountLabelAr = "لوحة الإدارة";
+        } else if (profile.role === "staff") {
+          accountLabelEn = "Staff workspace";
+          accountLabelAr = "مساحة الموظفين";
+        } else {
+          accountLabelEn = "My account";
+          accountLabelAr = "حسابي";
+        }
+      }
+    }
+  } catch {
+    // Keep the public website available even if Auth configuration is temporarily unavailable.
+  }
+
   return (
     <main>
       <header className="site-header">
@@ -26,7 +61,7 @@ export default function HomePage() {
             <Link href="/contact"><span data-locale="en">Contact</span><span data-locale="ar">تواصل معنا</span></Link>
           </nav>
           <LanguageSwitcher />
-          <div className="hero-actions" style={{ marginTop: 0 }}><Link className="button-secondary" href="/login"><span data-locale="en">Client Portal</span><span data-locale="ar">بوابة العملاء</span></Link><Link className="nav-cta" href="/contact"><span data-locale="en">Let’s Talk</span><span data-locale="ar">تواصل معنا</span> <span aria-hidden="true">↗</span></Link></div>
+          <div className="hero-actions" style={{ marginTop: 0 }}><Link className="button-secondary" href={accountHref}><span data-locale="en">{accountLabelEn}</span><span data-locale="ar">{accountLabelAr}</span></Link><Link className="nav-cta" href="/contact"><span data-locale="en">Let’s Talk</span><span data-locale="ar">تواصل معنا</span> <span aria-hidden="true">↗</span></Link></div>
         </div>
       </header>
 

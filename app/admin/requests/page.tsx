@@ -2,6 +2,8 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { createCustomerFromRequest } from "../customers/actions";
 import { updateServiceRequest } from "./actions";
+import { deleteServiceRequestRecord } from "../delete-actions";
+import { AdminDeleteButton } from "@/components/admin-delete-button";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +20,7 @@ export default async function AdminRequestsPage({ searchParams }: { searchParams
   const { supabase } = await requireAdmin();
   const { data: requests, error } = await supabase
     .from("service_requests")
-    .select("id, full_name, email, phone, company, service_type, message, status, admin_notes, last_contacted_at, customer_id, created_at")
+    .select("id, request_code, full_name, email, phone, company, service_type, message, status, admin_notes, last_contacted_at, customer_id, created_at")
     .order("created_at", { ascending: false })
     .limit(100);
 
@@ -44,10 +46,11 @@ export default async function AdminRequestsPage({ searchParams }: { searchParams
         ) : (
           <div className="admin-table-wrap">
             <table className="admin-table">
-              <thead><tr><th>العميل</th><th>التواصل</th><th>الخدمة</th><th>تحديث المتابعة</th><th>التاريخ</th><th>التفاصيل</th></tr></thead>
+              <thead><tr><th>الكود</th><th>العميل</th><th>التواصل</th><th>الخدمة</th><th>تحديث المتابعة</th><th>التاريخ</th><th>التفاصيل</th><th>حذف</th></tr></thead>
               <tbody>
                 {requests.map((request) => (
                   <tr key={request.id}>
+                    <td dir="ltr">{request.request_code}</td>
                     <td>{request.full_name}<small className="admin-cell-sub">{request.company || "فرد"}</small>{request.customer_id ? <Link className="auth-link admin-customer-link" href={`/admin/customers/${request.customer_id}`}>ملف العميل</Link> : <form action={createCustomerFromRequest}><input type="hidden" name="request_id" value={request.id} /><button className="admin-text-button" type="submit">إنشاء ملف عميل</button></form>}</td>
                     <td><a href={`mailto:${request.email}`}>{request.email}</a><small className="admin-cell-sub" dir="ltr">{request.phone}</small></td>
                     <td>{request.service_type}</td>
@@ -66,6 +69,7 @@ export default async function AdminRequestsPage({ searchParams }: { searchParams
                     </td>
                     <td>{new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium" }).format(new Date(request.created_at))}</td>
                     <td className="admin-message-cell">{request.message}</td>
+                    <td><AdminDeleteButton action={deleteServiceRequestRecord} recordId={request.id} label="حذف الطلب" /></td>
                   </tr>
                 ))}
               </tbody>

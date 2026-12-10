@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { updateUserAccess } from "./actions";
+import { deleteUserAccountRecord } from "../delete-actions";
+import { AdminDeleteButton } from "@/components/admin-delete-button";
 
 export const dynamic = "force-dynamic";
 
@@ -55,7 +57,7 @@ export default async function AdminUsersPage({
         ) : (
           <div className="admin-table-wrap">
             <table className="admin-table">
-              <thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الهاتف</th><th>الدور الحالي</th><th>الحالة</th><th>تاريخ الإنشاء</th><th>إدارة الوصول</th></tr></thead>
+              <thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الهاتف</th><th>الدور الحالي</th><th>الحالة</th><th>تاريخ الإنشاء</th><th>إدارة الوصول</th><th>حذف الحساب</th></tr></thead>
               <tbody>
                 {profiles.map((item) => (
                   <tr key={item.id}>
@@ -86,6 +88,7 @@ export default async function AdminUsersPage({
                         </form>
                       )}
                     </td>
+                    <td>{item.role === "admin" || item.id === user.id ? <span className="admin-readonly">محمي</span> : <AdminDeleteButton action={deleteUserAccountRecord} recordId={item.id} label="حذف الحساب" confirmMessage="سيتم حذف حساب المستخدم نهائيًا من تسجيل الدخول وملفاته المرتبطة. هل تريد المتابعة؟" />}</td>
                   </tr>
                 ))}
               </tbody>

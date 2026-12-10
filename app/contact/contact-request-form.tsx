@@ -46,12 +46,34 @@ export default function ContactRequestForm() {
 
     try {
       const supabase = createClient();
-      const { error: insertError } = await supabase.from("service_requests").insert(payload);
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        window.location.assign("/login?next=/contact");
+        return;
+      }
+      const { data: customerLink, error: linkError } = await supabase
+        .from("customer_users")
+        .select("customer_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (linkError || !customerLink?.customer_id) {
+        throw new Error("CUSTOMER_PROFILE_NOT_LINKED");
+      }
+      const { error: insertError } = await supabase.from("service_requests").insert({
+        ...payload,
+        customer_id: customerLink.customer_id,
+        status: "new",
+        source: "website"
+      });
       if (insertError) throw insertError;
       form.reset();
       setStatus("success");
-    } catch {
-      setError(isArabic ? "حصلت مشكلة أثناء إرسال الطلب. حاول مرة تانية أو تواصل معنا عبر واتساب." : "We could not send your request. Please try again or contact us on WhatsApp.");
+    } catch (submissionError) {
+      setError(
+        submissionError instanceof Error && submissionError.message === "CUSTOMER_PROFILE_NOT_LINKED"
+          ? (isArabic ? "حسابك لم يُربط بملف العميل بعد. تواصل مع AHT لإتمام الربط." : "Your login is not linked to an AHT customer record yet. Please contact AHT.")
+          : (isArabic ? "حصلت مشكلة أثناء إرسال الطلب. حاول مرة تانية أو تواصل معنا عبر واتساب." : "We could not send your request. Please try again or contact us on WhatsApp.")
+      );
       setStatus("error");
     }
   }

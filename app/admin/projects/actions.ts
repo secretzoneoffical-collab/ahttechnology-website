@@ -14,17 +14,14 @@ export async function createProject(formData: FormData) {
   const { supabase, user } = await requireAdmin();
   const customerId = requiredText(formData.get("customer_id"), 64);
   const name = requiredText(formData.get("name"), 160);
-  const projectCode = requiredText(formData.get("project_code"), 40).toUpperCase();
   const description = String(formData.get("description") ?? "").trim().slice(0, 5000);
   const startDate = String(formData.get("start_date") ?? "").trim() || null;
   const dueDate = String(formData.get("due_date") ?? "").trim() || null;
 
-  if (!/^[A-Z0-9_-]+$/.test(projectCode)) throw new Error("Project code format is invalid.");
   if (startDate && dueDate && dueDate < startDate) throw new Error("Due date must be after start date.");
 
   const { data, error } = await supabase.from("projects").insert({
     customer_id: customerId,
-    project_code: projectCode,
     name,
     description: description || null,
     status: "planned",
@@ -34,7 +31,7 @@ export async function createProject(formData: FormData) {
     created_by: user.id
   }).select("id").single();
 
-  if (error || !data) throw new Error("Unable to create project. Check the customer and project code.");
+  if (error || !data) throw new Error("Unable to create project. Check the customer and try again.");
   revalidatePath("/admin/projects");
   revalidatePath("/dashboard");
   redirect("/admin/projects/" + data.id);

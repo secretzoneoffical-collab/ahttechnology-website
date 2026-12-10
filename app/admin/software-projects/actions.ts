@@ -93,7 +93,7 @@ export async function updateSoftwareProject(formData: FormData) {
   const budgetRaw = textValue(formData.get("budget"), 30);
   const actualCost = Number(textValue(formData.get("actual_cost"), 30) || 0);
   const budget = budgetRaw ? Number(budgetRaw) : null;
-  const slug = slugify(textValue(formData.get("slug"), 120) || name);
+  const slug = slugify(textValue(formData.get("slug"), 120) || name) || "software-project-" + crypto.randomUUID().slice(0, 8);
   const isPublished = formData.get("is_published") === "on";
 
   if (!["planned","in_progress","on_hold","testing","ready","delivered","cancelled"].includes(status)) throw new Error("Invalid project status.");

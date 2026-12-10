@@ -97,9 +97,9 @@ create policy "Admins manage software project tasks"
 
 -- Public visitors can only query the safe portfolio view. The underlying
 -- project table remains available to authenticated administrators through RLS.
-revoke all on public.software_projects from anon;
+revoke all on public.software_projects from public, anon;
 grant select, insert, update, delete on public.software_projects to authenticated;
-revoke all on public.software_project_tasks from anon;
+revoke all on public.software_project_tasks from public, anon;
 grant select, insert, update, delete on public.software_project_tasks to authenticated;
 
 create or replace view public.software_projects_public

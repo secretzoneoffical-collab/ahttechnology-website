@@ -10,7 +10,8 @@ const groups = [
     items: [
       { href: "/admin", label: "لوحة التحكم", icon: "⌂", exact: true },
       { href: "/admin/requests", label: "طلبات الخدمات", icon: "▤" },
-      { href: "/admin/projects", label: "المشاريع", icon: "◫" },
+      { href: "/admin/projects", label: "مشاريع العملاء", icon: "◫" },
+      { href: "/admin/software-projects", label: "المشاريع البرمجية", icon: "⌘" },
       { href: "/admin/customers", label: "العملاء", icon: "♙" },
     ],
   },

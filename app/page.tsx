@@ -57,6 +57,7 @@ export default async function HomePage() {
           </Link>
           <nav className="nav-links" aria-label="Main navigation">
             <Link href="/services"><span data-locale="en">Services</span><span data-locale="ar">الخدمات</span></Link>
+            <Link href="/software-projects"><span data-locale="en">Projects</span><span data-locale="ar">المشاريع</span></Link>
             <Link href="/about"><span data-locale="en">About</span><span data-locale="ar">عن AHT</span></Link>
             <Link href="/contact"><span data-locale="en">Contact</span><span data-locale="ar">تواصل معنا</span></Link>
           </nav>

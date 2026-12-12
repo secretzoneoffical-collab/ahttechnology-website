@@ -103,7 +103,20 @@ export default function SignupPage() {
           <input id="confirm_password" type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
 
           {error && <p className="auth-error" role="alert">{error}</p>}
-          {success && <p className="auth-success" role="status">{success}</p>}
+          {success && (
+            <div className="auth-success" role="status">
+              <p>{success}</p>
+              <a
+                href={`https://mail.google.com/mail/u/0/#inbox`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="button-primary auth-submit"
+                style={{ display: "block", textAlign: "center", textDecoration: "none", marginTop: "14px" }}
+              >
+                {isArabic ? "افتح Gmail لمراجعة رسالة التأكيد" : "Open Gmail to check your confirmation email"}
+              </a>
+            </div>
+          )}
           <button className="button-primary auth-submit" type="submit" disabled={loading}>
             {loading ? (isArabic ? "جارٍ إنشاء الحساب..." : "Creating account...") : (isArabic ? "إنشاء الحساب" : "Create account")}
           </button>
